@@ -13,6 +13,10 @@ const LEVELS: Record<string, LevelData> = { city: level1 as unknown as LevelData
 const DIR_ROW: Record<Dir, number> = { down: 0, left: 1, right: 2, up: 3 };
 const DELTA: Record<Dir, Point> = { down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, up: { x: 0, y: -1 } };
 const BACK: Rect = { x: 836, y: 12, w: 112, h: 40 };
+/** Во сколько раз крупнее рисуется игровое поле; камера едет за героем. */
+export const ZOOM = 2;
+/** Экранная высота над панелью задачи: героя держим по центру этой области. */
+const VIEW_FOCUS_Y = 270;
 
 interface Actor {
   id: string;
@@ -46,6 +50,7 @@ export class LevelScene implements Scene {
   private pendingTalk: string | null = null;
   private finished = false;
   private t = 0;
+  private cam: Point = { x: 0, y: 0 };
 
   constructor(private game: Game) {}
 
@@ -312,8 +317,9 @@ export class LevelScene implements Scene {
 
   private onClick(p: Point): void {
     const h = this.hero;
-    const tx = Math.floor(p.x / TILE_SIZE);
-    const ty = Math.floor(p.y / TILE_SIZE);
+    const w = this.toWorld(p);
+    const tx = Math.floor(w.x / TILE_SIZE);
+    const ty = Math.floor(w.y / TILE_SIZE);
     const npc = this.actors.find((a) => a !== h && !a.hidden && a.tx === tx && a.ty === ty);
     h.path = [];
     this.pendingTalk = null;
@@ -327,17 +333,46 @@ export class LevelScene implements Scene {
   }
 
   // ── отрисовка ──
+  /** Камера: герой в центре, но не выходим за края карты. Положение кратно экранному пикселю. */
+  private updateCamera(): void {
+    const m = this.level.map;
+    const vw = ctxW(this.game) / ZOOM;
+    const vh = ctxH(this.game) / ZOOM;
+    const p = this.pos(this.hero);
+    const clamp = (v: number, max: number) => Math.max(0, Math.min(max, v));
+    const x = clamp(p.x + TILE_SIZE / 2 - vw / 2, m.width * TILE_SIZE - vw);
+    const y = clamp(p.y + TILE_SIZE / 2 - VIEW_FOCUS_Y / ZOOM, m.height * TILE_SIZE - vh);
+    this.cam = { x: Math.round(x * ZOOM) / ZOOM, y: Math.round(y * ZOOM) / ZOOM };
+  }
+
+  private toWorld(p: Point): Point {
+    return { x: p.x / ZOOM + this.cam.x, y: p.y / ZOOM + this.cam.y };
+  }
+
+  private toScreen(p: Point): Point {
+    return { x: (p.x - this.cam.x) * ZOOM, y: (p.y - this.cam.y) * ZOOM };
+  }
+
   render(ctx: CanvasRenderingContext2D): void {
     ctx.imageSmoothingEnabled = false;
+    this.updateCamera();
+    ctx.fillStyle = '#0b0e14';
+    ctx.fillRect(0, 0, ctxW(this.game), ctxH(this.game));
+    ctx.save();
+    ctx.scale(ZOOM, ZOOM);
+    ctx.translate(-this.cam.x, -this.cam.y);
     ctx.drawImage(this.bg, 0, 0);
     const sorted = this.actors.filter((a) => !a.hidden).sort((a, b) => this.pos(a).y - this.pos(b).y);
     for (const a of sorted) this.drawActor(ctx, a);
+    ctx.restore();
 
     // подсказка «E» над собеседником
     if (!this.quest.active && !this.task) {
       const n = this.nearestNpc();
       if (n && !this.finished) {
-        const p = this.pos(n);
+        const w = this.pos(n);
+        const sc = this.toScreen(w);
+        const p = { x: sc.x + (TILE_SIZE * ZOOM) / 2 - 16, y: sc.y };
         const bob = Math.round(Math.sin(this.t * 6) * 2);
         ctx.fillStyle = '#fff6d0';
         ctx.fillRect(p.x + 6, p.y - 22 + bob, 20, 18);
@@ -372,4 +407,11 @@ export class LevelScene implements Scene {
     drawText(ctx, 'Идти: стрелки/WASD или тап · Говорить: E', 26, 612, { size: 12, color: COLORS.dim });
     button(ctx, a, BACK, '← К карте', { hover: inRect(this.game.input.pointer, BACK), size: 16 });
   }
+}
+
+function ctxW(g: Game): number {
+  return g.canvas.width;
+}
+function ctxH(g: Game): number {
+  return g.canvas.height;
 }
