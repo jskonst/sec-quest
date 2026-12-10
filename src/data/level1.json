@@ -95,6 +95,22 @@
         "p": {
           "tile": 22,
           "blocked": true
+        },
+        "1": {
+          "tile": 23,
+          "blocked": true
+        },
+        "2": {
+          "tile": 24,
+          "blocked": true
+        },
+        "3": {
+          "tile": 25,
+          "blocked": true
+        },
+        "4": {
+          "tile": 26,
+          "blocked": true
         }
       }
     },
@@ -123,7 +139,7 @@
     "objects": [
       "..................T.T.T.T.T.T.",
       "T.rrrrrrrrrrrrpT..............",
-      "..wwssssssssww................",
+      "..wwss1234ssww................",
       "Tpwwwwwdwwwwww.T...h.P.bbb.N..",
       ".................m............",
       ".L...........N.L..............",
