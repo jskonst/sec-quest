@@ -1,0 +1,75 @@
+// Манифест графики. Подробная спецификация для художника — docs/ASSETS.md.
+//
+// Как это работает: для каждой записи игра пытается загрузить PNG из public/assets/<file>
+// (в билде это <base>/assets/<file>). Если файла нет — рисуется встроенная заглушка (src/assets/placeholders.ts).
+// Чтобы заменить заглушку, достаточно положить PNG с тем же именем и размером в public/assets/ — код менять не нужно.
+
+export interface AssetSpec {
+  /** Ключ, по которому графику запрашивает код. */
+  key: string;
+  /** Имя файла в public/assets/. */
+  file: string;
+  /** Размер файла в пикселях. */
+  width: number;
+  height: number;
+  /** Что это и как устроен лист (кратко; полное описание — в docs/ASSETS.md). */
+  doc: string;
+}
+
+export const TILE_SIZE = 32;
+export const PORTRAIT_SIZE = 64;
+/** Лист персонажа: 3 кадра ходьбы по горизонтали × 4 направления по вертикали (вниз, влево, вправо, вверх). */
+export const SPRITE_FRAMES = 3;
+export const SPRITE_DIRS = ['down', 'left', 'right', 'up'] as const;
+/** Размер ячейки маркера и иконки. */
+export const MARKER_SIZE = 64;
+export const ICON_SIZE = 32;
+/** 9-slice рамка: размер файла и ширина угла. */
+export const FRAME_SIZE = 36;
+export const FRAME_SLICE = 12;
+
+const character = (key: string, who: string): AssetSpec => ({
+  key,
+  file: key + '.png',
+  width: 96,
+  height: 128,
+  doc: who + '. Лист 96×128: 3 кадра ходьбы × 4 направления (строки: вниз, влево, вправо, вверх), кадр 32×32.',
+});
+const portrait = (key: string, who: string): AssetSpec => ({
+  key,
+  file: key + '.png',
+  width: 64,
+  height: 64,
+  doc: 'Портрет для диалога: ' + who + '. 64×64, смотрит чуть вправо.',
+});
+
+export const ASSETS: AssetSpec[] = [
+  { key: 'tiles', file: 'tiles.png', width: 256, height: 128, doc: 'Тайлсет города 8×4 тайла по 32×32. Нумерация тайлов — слева направо, сверху вниз, с нуля.' },
+  character('hero', 'Герой'),
+  character('npc_mum', 'Мама с малышом'),
+  character('npc_police', 'Полицейский'),
+  character('npc_seller', 'Продавец магазина'),
+  character('npc_stranger', 'Незнакомый мужчина (обычная внешность, без «злодейских» примет)'),
+  character('npc_teen', 'Подросток'),
+  character('npc_parent', 'Мама героя'),
+  portrait('portrait_hero', 'герой'),
+  portrait('portrait_mentor', 'волонтёр «ЛизаАлерт» (оранжевый жилет)'),
+  portrait('portrait_mum', 'мама с малышом'),
+  portrait('portrait_police', 'полицейский'),
+  portrait('portrait_seller', 'продавец'),
+  portrait('portrait_stranger', 'незнакомый мужчина'),
+  portrait('portrait_teen', 'подросток'),
+  portrait('portrait_parent', 'мама героя'),
+  { key: 'map_world', file: 'map_world.png', width: 960, height: 640, doc: 'Фон карты мира для выбора уровней, 960×640. Маркеры рисуются поверх по координатам из src/data/locations.json.' },
+  { key: 'markers', file: 'markers.png', width: 384, height: 64, doc: 'Иконки 6 локаций, ячейки 64×64 слева направо: город, улица, дорога, интернет, школа, лес. Закрытые локации игра делает серыми сама.' },
+  { key: 'icons', file: 'icons.png', width: 192, height: 32, doc: 'Иконки 32×32 слева направо: замок, звезда, пустая звезда, флажок, телефон, указатель-стрелка.' },
+  { key: 'ui_frame', file: 'ui_frame.png', width: 36, height: 36, doc: 'Рамка панелей (9-slice), 36×36, угол 12 px. Центр растягивается.' },
+  { key: 'logo', file: 'logo.png', width: 480, height: 96, doc: 'Логотип SEC//QUEST для титульного экрана, 480×96, прозрачный фон.' },
+];
+
+/** Номера иконок в icons.png. */
+export const ICON = { lock: 0, star: 1, starEmpty: 2, flag: 3, phone: 4, cursor: 5 } as const;
+
+/** Необязательный пиксельный шрифт с кириллицей: public/assets/fonts/pixel.woff2 (иначе системный моноширинный). */
+export const FONT_FILE = 'fonts/pixel.woff2';
+export const FONT_FAMILY = 'PixelFont';

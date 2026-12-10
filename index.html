@@ -2,16 +2,25 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SEC//QUEST — JRPG по информационной безопасности</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>SEC//QUEST — безопасность — это просто</title>
   <style>
-    html, body { margin: 0; height: 100%; background: #0b0e14; color: #c9d1d9; }
-    body { display: flex; align-items: center; justify-content: center; font-family: monospace; }
-    canvas { image-rendering: pixelated; border: 2px solid #30363d; }
+    html, body { margin: 0; height: 100%; background: #0b0e14; color: #c9d1d9; overflow: hidden; }
+    body { display: flex; align-items: center; justify-content: center; font-family: ui-monospace, "DejaVu Sans Mono", Consolas, monospace; }
+    /* Логический размер 960x640, масштабируется под окно с сохранением пропорций */
+    canvas {
+      image-rendering: pixelated;
+      width: min(100vw, calc(100vh * 1.5));
+      height: min(calc(100vw / 1.5), 100vh);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      outline: none;
+    }
   </style>
 </head>
 <body>
-  <canvas id="game" width="960" height="640"></canvas>
+  <canvas id="game" width="960" height="640" tabindex="0"></canvas>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
