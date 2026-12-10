@@ -191,6 +191,7 @@ const LOOKS: Record<string, Look> = {
   npc_stranger: { kind: 'stranger', skin: '#e6b790', hair: '#5a4a3a', shirt: '#b8a888', pants: '#3a4a6a', shoes: '#2a2a2a' },
   npc_teen: { kind: 'teen', skin: '#f2c9a0', hair: '#c46a2a', shirt: '#8a5ad0', pants: '#2a3a5a', shoes: '#eeeeee' },
   npc_parent: { kind: 'parent', skin: '#f0c4a0', hair: '#8a5a2a', shirt: '#e8a33a', pants: '#3a5a8a', shoes: '#4a3a2a', long: true },
+  npc_mentor: { kind: 'volunteer', skin: '#f0c4a0', hair: '#3a2a1a', shirt: '#2f3a4a', pants: '#2f3a4a', shoes: '#222222' },
   portrait_mentor: { kind: 'volunteer', skin: '#f0c4a0', hair: '#3a2a1a', shirt: '#2f3a4a', pants: '#2f3a4a', shoes: '#222222' },
 };
 const PORTRAIT_LOOK: Record<string, string> = {
@@ -521,7 +522,7 @@ const DRAWERS: Record<string, Drawer> = {
   ui_frame: drawFrame,
   logo: drawLogo,
 };
-for (const k of ['hero', 'npc_mum', 'npc_police', 'npc_seller', 'npc_stranger', 'npc_teen', 'npc_parent']) DRAWERS[k] = drawSheet(k);
+for (const k of ['hero', 'npc_mum', 'npc_police', 'npc_seller', 'npc_stranger', 'npc_teen', 'npc_parent', 'npc_mentor']) DRAWERS[k] = drawSheet(k);
 for (const k of Object.keys(PORTRAIT_LOOK)) DRAWERS[k] = drawPortrait(k);
 
 export function hasPlaceholder(key: string): boolean {

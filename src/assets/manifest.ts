@@ -52,6 +52,7 @@ export const ASSETS: AssetSpec[] = [
   character('npc_stranger', 'Незнакомый мужчина (обычная внешность, без «злодейских» примет)'),
   character('npc_teen', 'Подросток'),
   character('npc_parent', 'Мама героя'),
+  character('npc_mentor', 'Волонтёр «ЛизаАлерт» (оранжевый жилет с белой полосой)'),
   portrait('portrait_hero', 'герой'),
   portrait('portrait_mentor', 'волонтёр «ЛизаАлерт» (оранжевый жилет)'),
   portrait('portrait_mum', 'мама с малышом'),
