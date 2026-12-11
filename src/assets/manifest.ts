@@ -88,6 +88,8 @@ export const ASSETS: AssetSpec[] = [
   portrait('portrait_classmate', 'одноклассник в очках'),
   portrait('portrait_grandpa', 'дедушка-грибник'),
   { key: 'portrait_online', file: 'portrait_online.png', width: 64, height: 64, doc: 'Аватарка «нового друга» из интернета: мультяшная картинка (лисёнок), НЕ лицо человека — мы не знаем, кто за ней.' },
+  character('npc_mentor2', 'Вторая волонтёрка в лесу (рыжий хвост, фонарик, оранжевый жилет)'),
+  portrait('portrait_mentor2', 'вторая волонтёрка (рыжий хвост, оранжевый жилет)'),
   portrait('portrait_rescue', 'диспетчер службы спасения 112, гарнитура, красная форма, плашка «112»'),
   { key: 'map_world', file: 'map_world.png', width: 960, height: 640, doc: 'Фон карты мира для выбора уровней, 960×640. Маркеры рисуются поверх по координатам из src/data/locations.json.' },
   { key: 'markers', file: 'markers.png', width: 384, height: 64, doc: 'Иконки 6 локаций, ячейки 64×64 слева направо: город, улица, дорога, интернет, школа, лес. Закрытые локации игра делает серыми сама.' },

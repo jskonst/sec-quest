@@ -194,6 +194,7 @@ const LOOKS: Record<string, Look> = {
   npc_parent: { kind: 'parent', skin: '#f0c4a0', hair: '#8a5a2a', shirt: '#e8a33a', pants: '#3a5a8a', shoes: '#4a3a2a', long: true },
   npc_mentor: { kind: 'volunteer', skin: '#f0c4a0', hair: '#3a2a1a', shirt: '#2f3a4a', pants: '#2f3a4a', shoes: '#222222' },
   portrait_mentor: { kind: 'volunteer', skin: '#f0c4a0', hair: '#3a2a1a', shirt: '#2f3a4a', pants: '#2f3a4a', shoes: '#222222' },
+  npc_mentor2: { kind: 'volunteer', skin: '#f0c4a0', hair: '#c4622a', shirt: '#2f3a4a', pants: '#2f3a4a', shoes: '#222222' },
   npc_neighbor: { kind: 'granny', skin: '#f0c8a8', hair: '#d8d8d8', shirt: '#8a5a8a', pants: '#5a4a6a', shoes: '#3a2a2a', long: true },
   npc_friend: { kind: 'friend', skin: '#e8b890', hair: '#2a1a10', shirt: '#d84a4a', pants: '#3a4a7a', shoes: '#f4f1e6' },
   npc_teacher: { kind: 'teacher', skin: '#f0c4a0', hair: '#3a2a1a', shirt: '#2f9a8a', pants: '#2a3a4a', shoes: '#2a2a2a', long: true },
@@ -216,6 +217,7 @@ const PORTRAIT_LOOK: Record<string, string> = {
   portrait_bully: 'npc_bully',
   portrait_classmate: 'npc_classmate',
   portrait_grandpa: 'npc_grandpa',
+  portrait_mentor2: 'npc_mentor2',
 };
 
 function drawChar(c: Ctx, ox: number, oy: number, dir: number, frame: number, p: Look): void {
@@ -579,7 +581,7 @@ const DRAWERS: Record<string, Drawer> = {
   ui_frame: drawFrame,
   logo: drawLogo,
 };
-for (const k of ['hero', 'npc_mum', 'npc_police', 'npc_seller', 'npc_stranger', 'npc_teen', 'npc_parent', 'npc_mentor', 'npc_neighbor', 'npc_friend', 'npc_teacher', 'npc_bully', 'npc_classmate', 'npc_grandpa']) DRAWERS[k] = drawSheet(k);
+for (const k of ['hero', 'npc_mum', 'npc_police', 'npc_seller', 'npc_stranger', 'npc_teen', 'npc_parent', 'npc_mentor', 'npc_neighbor', 'npc_friend', 'npc_teacher', 'npc_bully', 'npc_classmate', 'npc_grandpa', 'npc_mentor2']) DRAWERS[k] = drawSheet(k);
 for (const k of Object.keys(TILESET_DRAWERS)) DRAWERS[k] = (c) => drawTileset(k, c);
 DRAWERS.portrait_online = drawOnlineAvatar;
 /** Заглушка портрета диспетчера 112: красная форма, гарнитура, плашка «112». */

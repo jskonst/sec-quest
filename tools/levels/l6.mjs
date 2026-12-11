@@ -40,7 +40,7 @@ export default function level6() {
     npcs: [
       npc('grandpa', 'Дедушка', 'grandpa', 7, 15, 'left', { clothes: 'clothes_1', tell: 'tell_1', default: 'idle_grandpa' }),
       npc('volunteer', 'Волонтёр «ЛизаАлерт»', 'mentor', 24, 1, 'down', { default: 'idle_volunteer' }, true),
-      npc('volunteer2', 'Волонтёр «ЛизаАлерт»', 'mentor', 25, 1, 'down', { default: 'idle_volunteer2' }, true),
+      npc('volunteer2', 'Волонтёр «ЛизаАлерт»', 'mentor2', 25, 1, 'down', { default: 'idle_volunteer2' }, true),
     ],
     props: [
       { id: 'backpack', name: 'Рюкзак', x: 4, y: 13, talk: { pack: 'pack_1', default: 'backpack_idle' } },

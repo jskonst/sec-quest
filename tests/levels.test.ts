@@ -11,7 +11,7 @@ const levels = [1, 2, 3, 4, 5, 6].map((n) => load<LevelData>('level' + n + '.jso
 const locations = load<LocationInfo[]>('locations.json');
 const manifest = readFileSync(new URL('../src/assets/manifest.ts', import.meta.url), 'utf8');
 /** Ключи ассетов, объявленные в manifest.ts (character('…'), portrait('…'), tileset('…'), key: '…'). */
-const assetKeys = new Set([...manifest.matchAll(/(?:character|portrait|tileset)\('([a-z_]+)'|key: '([a-z_]+)'/g)].map((m) => m[1] ?? m[2]));
+const assetKeys = new Set([...manifest.matchAll(/(?:character|portrait|tileset)\('([a-z0-9_]+)'|key: '([a-z0-9_]+)'/g)].map((m) => m[1] ?? m[2]));
 
 const near = (p: Point): Point[] => [{ x: p.x + 1, y: p.y }, { x: p.x - 1, y: p.y }, { x: p.x, y: p.y + 1 }, { x: p.x, y: p.y - 1 }];
 

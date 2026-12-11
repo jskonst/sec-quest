@@ -187,8 +187,8 @@
     {
       "id": "volunteer2",
       "name": "Волонтёр «ЛизаАлерт»",
-      "portrait": "portrait_mentor",
-      "sprite": "npc_mentor",
+      "portrait": "portrait_mentor2",
+      "sprite": "npc_mentor2",
       "x": 25,
       "y": 1,
       "face": "down",
