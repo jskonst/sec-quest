@@ -191,15 +191,18 @@ export class LevelScene implements Scene {
   }
 
   /** Подойти к цели и вызвать done; если пути нет — телепорт рядом. */
-  private walkNear(a: Actor, target: Actor, done: () => void): void {
-    const goals = this.neighbours({ x: target.tx, y: target.ty }).filter((p) => !this.blockedFor(a, p.x, p.y));
+  private walkNear(a: Actor, target: Actor, done: () => void, wait = true): void {
+    // не занимать клетку, куда уже идёт другой NPC
+    const taken = (p: Point) => this.actors.some((o) => o !== a && o.path.length > 0 && o.path[o.path.length - 1].x === p.x && o.path[o.path.length - 1].y === p.y);
+    const goals = this.neighbours({ x: target.tx, y: target.ty }).filter((p) => !this.blockedFor(a, p.x, p.y) && !taken(p));
     a.hidden = false;
     if (!this.walkTo(a, goals) && goals.length > 0) {
       a.tx = a.fx = goals[0].x;
       a.ty = a.fy = goals[0].y;
       a.path = [];
     }
-    this.task = { actor: a, started: this.t, done };
+    if (wait) this.task = { actor: a, started: this.t, done };
+    else a.onArrive = done;
   }
 
   // ── события сюжета ──
@@ -226,7 +229,7 @@ export class LevelScene implements Scene {
           this.face(s, this.hero);
           this.face(this.hero, s);
           if (c.dialog) this.quest.start(c.dialog, c.npc);
-        });
+        }, c.wait !== false);
         break;
       }
       case 'walkTo': {

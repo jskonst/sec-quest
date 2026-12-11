@@ -78,8 +78,9 @@ export interface PropData {
 
 /** Команда сценария: события из диалогов (action type=event) разворачиваются в список таких команд. */
 export type ScriptCmd =
-  /** NPC появляется (если был скрыт), подходит к герою, оба поворачиваются, начинается диалог. */
-  | { do: 'approach'; npc: string; dialog?: string }
+  /** NPC появляется (если был скрыт), подходит к герою, оба поворачиваются, начинается диалог.
+   *  wait: false — не ждать прихода (несколько NPC подходят одновременно). */
+  | { do: 'approach'; npc: string; dialog?: string; wait?: boolean }
   /** NPC идёт к точке; hide — исчезнуть по прибытии; wait — ждать прихода перед следующей командой. */
   | { do: 'walkTo'; npc: string; to: Point; hide?: boolean; wait?: boolean }
   /** Мгновенно поставить NPC в точку (и показать). */

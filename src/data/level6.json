@@ -173,7 +173,7 @@
     },
     {
       "id": "volunteer",
-      "name": "Волонтёр поискового отряда",
+      "name": "Волонтёр «ЛизаАлерт»",
       "portrait": "portrait_mentor",
       "sprite": "npc_mentor",
       "x": 24,
@@ -182,6 +182,19 @@
       "hidden": true,
       "talk": {
         "default": "idle_volunteer"
+      }
+    },
+    {
+      "id": "volunteer2",
+      "name": "Волонтёр «ЛизаАлерт»",
+      "portrait": "portrait_mentor",
+      "sprite": "npc_mentor",
+      "x": 25,
+      "y": 1,
+      "face": "down",
+      "hidden": true,
+      "talk": {
+        "default": "idle_volunteer2"
       }
     }
   ],
@@ -511,7 +524,12 @@
     },
     "found_1": {
       "speaker": "$npc",
-      "text": "Нашли! Я волонтёр поискового отряда. Ты молодец: остался на месте, позвонил 112 и подавал сигналы.",
+      "text": "Нашли! Мы волонтёры поискового отряда «ЛизаАлерт». Ты молодец: остался на месте, позвонил 112 и подавал сигналы.",
+      "next": "found_1b"
+    },
+    "found_1b": {
+      "speaker": "volunteer2",
+      "text": "Держи воду — ты, наверное, очень хочешь пить. Сейчас вместе выйдем из леса.",
       "next": "found_2"
     },
     "found_2": {
@@ -520,7 +538,7 @@
       "next": "found_3"
     },
     "found_3": {
-      "speaker": "$npc",
+      "speaker": "volunteer",
       "text": "Он с нашими ребятами у опушки, ждёт тебя. Яркая куртка и свисток очень помогли нам тебя найти!",
       "next": "found_4"
     },
@@ -557,6 +575,10 @@
     "idle_volunteer": {
       "speaker": "$npc",
       "text": "Всё хорошо, мы рядом."
+    },
+    "idle_volunteer2": {
+      "speaker": "$npc",
+      "text": "Не бойся, мы тебя нашли. Скоро будешь с дедушкой."
     }
   },
   "events": {
@@ -596,6 +618,19 @@
           "x": 24,
           "y": 1
         }
+      },
+      {
+        "do": "place",
+        "npc": "volunteer2",
+        "at": {
+          "x": 25,
+          "y": 1
+        }
+      },
+      {
+        "do": "approach",
+        "npc": "volunteer2",
+        "wait": false
       },
       {
         "do": "approach",

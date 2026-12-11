@@ -39,7 +39,8 @@ export default function level6() {
     speakers: { ...baseSpeakers, rescue: { name: 'Служба спасения 112', portrait: 'portrait_rescue' } },
     npcs: [
       npc('grandpa', 'Дедушка', 'grandpa', 7, 15, 'left', { clothes: 'clothes_1', tell: 'tell_1', default: 'idle_grandpa' }),
-      npc('volunteer', 'Волонтёр поискового отряда', 'mentor', 24, 1, 'down', { default: 'idle_volunteer' }, true),
+      npc('volunteer', 'Волонтёр «ЛизаАлерт»', 'mentor', 24, 1, 'down', { default: 'idle_volunteer' }, true),
+      npc('volunteer2', 'Волонтёр «ЛизаАлерт»', 'mentor', 25, 1, 'down', { default: 'idle_volunteer2' }, true),
     ],
     props: [
       { id: 'backpack', name: 'Рюкзак', x: 4, y: 13, talk: { pack: 'pack_1', default: 'backpack_idle' } },
@@ -114,9 +115,10 @@ export default function level6() {
         bad('Бежать за ним, чтобы не потерять.', 'Не беги: можно упасть и пораниться. К тому же тебя будут искать там, где увидели.' + TRY),
         ok('Махать руками и светить фонариком или телефоном, стоя на месте.', 'Верно! Подавай сигналы с места — так тебя быстрее заметят.', undefined, [ev('rescued')]),
       ]),
-      found_1: say('$npc', 'Нашли! Я волонтёр поискового отряда. Ты молодец: остался на месте, позвонил 112 и подавал сигналы.', 'found_2'),
+      found_1: say('$npc', 'Нашли! Мы волонтёры поискового отряда «ЛизаАлерт». Ты молодец: остался на месте, позвонил 112 и подавал сигналы.', 'found_1b'),
+      found_1b: say('volunteer2', 'Держи воду — ты, наверное, очень хочешь пить. Сейчас вместе выйдем из леса.', 'found_2'),
       found_2: say('hero', 'А где дедушка?', 'found_3'),
-      found_3: say('$npc', 'Он с нашими ребятами у опушки, ждёт тебя. Яркая куртка и свисток очень помогли нам тебя найти!', 'found_4'),
+      found_3: say('volunteer', 'Он с нашими ребятами у опушки, ждёт тебя. Яркая куртка и свисток очень помогли нам тебя найти!', 'found_4'),
       found_4: say('mentor', FIN, undefined, [ev('finish')]),
       tent_idle: say('hero', 'Палатка. Можно переночевать, если идёшь в поход.'),
       tent_pack: say('hero', 'В палатке рюкзака нет — он стоит рядом, справа от палатки.'),
@@ -124,11 +126,15 @@ export default function level6() {
       berries_idle: say('hero', 'Черника! Сначала нужно собраться.'),
       idle_grandpa: say('$npc', 'Держись рядом, внук!'),
       idle_volunteer: say('$npc', 'Всё хорошо, мы рядом.'),
+      idle_volunteer2: say('$npc', 'Не бойся, мы тебя нашли. Скоро будешь с дедушкой.'),
     },
     events: {
       grandpaGo: [{ do: 'walkTo', npc: 'grandpa', to: { x: 20, y: 9 } }],
       lost: [{ do: 'hide', npc: 'grandpa' }, { do: 'step', step: 'lost' }, { do: 'wait', sec: 0.8 }, { do: 'dialog', id: 'lost_1' }],
-      rescued: [{ do: 'place', npc: 'volunteer', at: { x: 24, y: 1 } }, { do: 'approach', npc: 'volunteer', dialog: 'found_1' }],
+      rescued: [
+        { do: 'place', npc: 'volunteer', at: { x: 24, y: 1 } }, { do: 'place', npc: 'volunteer2', at: { x: 25, y: 1 } },
+        { do: 'approach', npc: 'volunteer2', wait: false }, { do: 'approach', npc: 'volunteer', dialog: 'found_1' },
+      ],
     },
   };
 }
