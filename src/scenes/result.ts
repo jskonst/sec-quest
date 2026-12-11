@@ -1,7 +1,7 @@
 import { ICON } from '../assets/manifest';
 import { KEYS, LOGICAL_W } from '../core/input';
 import type { Game, Scene } from '../core/game';
-import { COLORS, button, drawIcon, drawParagraph, drawText, inRect, panel, type Rect } from '../core/ui';
+import { COLORS, button, drawIcon, drawParagraph, drawText, font, inRect, panel, wrapText, type Rect } from '../core/ui';
 
 export interface ResultParams {
   locationId: string;
@@ -54,24 +54,34 @@ export class ResultScene implements Scene {
     drawText(ctx, 'Карточка безопасности', 480, 46, { size: 34, bold: true, align: 'center', color: COLORS.gold });
     drawText(ctx, 'Локация: ' + p.title, 480, 92, { size: 20, align: 'center', color: COLORS.dim });
 
-    let y = 134;
-    p.rules.forEach((rule, i) => {
-      ctx.fillStyle = COLORS.gold;
-      ctx.fillRect(156, y + 2, 28, 28);
-      drawText(ctx, String(i + 1), 170, y + 5, { size: 20, bold: true, align: 'center', color: '#0b1020' });
-      y += drawParagraph(ctx, rule, 200, y + 2, 600, { size: 20, lineHeight: 26 }) + 18;
-    });
-
-    // звёзды появляются по очереди
+    // звёзды появляются по очереди (сверху, чтобы правилам хватило места)
     const shown = Math.min(3, Math.floor(this.t / 0.35));
     for (let i = 0; i < 3; i++) {
       const on = i < shown;
       const pop = on ? Math.max(0, 1 - (this.t - i * 0.35) * 4) : 0;
-      const size = 56 + Math.round(pop * 12);
-      drawIcon(ctx, a, on && i < p.stars ? ICON.star : ICON.starEmpty, 480 - 96 + i * 68 - (size - 56) / 2, 430 - (size - 56) / 2, size);
+      const size = 44 + Math.round(pop * 10);
+      drawIcon(ctx, a, on && i < p.stars ? ICON.star : ICON.starEmpty, 480 - 76 + i * 54 - (size - 44) / 2, 122 - (size - 44) / 2, size);
     }
-    drawText(ctx, MESSAGES[p.stars], 480, 498, { size: 18, align: 'center', color: COLORS.text });
-    drawText(ctx, 'Ошибок: ' + p.mistakes, 480, 526, { size: 14, align: 'center', color: COLORS.dim });
+    drawText(ctx, MESSAGES[p.stars] + '  Ошибок: ' + p.mistakes, 480, 174, { size: 16, align: 'center', color: COLORS.text });
+
+    // правила: шрифт уменьшается, если их много или они длинные
+    const top = 210;
+    const bottom = MAP.y - 14;
+    let size = 20;
+    let lh = 26;
+    const height = (sz: number, l: number): number =>
+      p.rules.reduce((s, r) => s + Math.max(28, wrapText(ctx, r, 600, font(sz)).length * l) + 12, 0) - 12;
+    while (size > 14 && height(size, lh) > bottom - top) {
+      size -= 1;
+      lh = Math.round(size * 1.3);
+    }
+    let y = top;
+    p.rules.forEach((rule, i) => {
+      ctx.fillStyle = COLORS.gold;
+      ctx.fillRect(156, y + 1, 26, 26);
+      drawText(ctx, String(i + 1), 169, y + 4, { size: 18, bold: true, align: 'center', color: '#0b1020' });
+      y += Math.max(28, drawParagraph(ctx, rule, 200, y + 2, 600, { size, lineHeight: lh })) + 12;
+    });
 
     const ptr = this.game.input.pointer;
     button(ctx, a, MAP, 'На карту', { hover: inRect(ptr, MAP), size: 22 });

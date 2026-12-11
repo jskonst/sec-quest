@@ -50,7 +50,7 @@ export class Quest {
   /** Начать диалог с NPC; возвращает false, если сейчас говорить нечего. */
   talk(npcId: string): boolean {
     if (this.active) return false;
-    const npc = this.data.npcs.find((n) => n.id === npcId);
+    const npc = this.data.npcs.find((n) => n.id === npcId) ?? this.data.props?.find((p) => p.id === npcId);
     if (!npc) return false;
     const id = npc.talk[this.step] ?? npc.talk.default;
     if (!id) return false;

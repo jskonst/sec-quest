@@ -32,7 +32,7 @@ export class LevelSelectScene implements Scene {
   private activate(i: number): void {
     const loc = this.game.locations[i];
     if (this.unlocked(i)) this.game.go('level', { locationId: loc.id });
-    else this.say('Эта локация скоро появится!');
+    else this.say(loc.status === 'available' ? 'Сначала пройди предыдущую локацию!' : 'Эта локация скоро появится!');
   }
 
   private say(msg: string): void {
@@ -114,7 +114,7 @@ export class LevelSelectScene implements Scene {
       ctx.fillStyle = open ? 'rgba(11,16,32,0.85)' : 'rgba(40,44,56,0.85)';
       ctx.fillRect(m.x - w / 2, ly, w, open ? 22 : 40);
       drawText(ctx, label, m.x, ly + 3, { size: 15, bold: true, align: 'center', color: open ? COLORS.text : COLORS.dim });
-      if (!open) drawText(ctx, 'Скоро', m.x, ly + 21, { size: 14, align: 'center', color: COLORS.gold });
+      if (!open) drawText(ctx, loc.status === 'available' ? 'Закрыто' : 'Скоро', m.x, ly + 21, { size: 14, align: 'center', color: COLORS.gold });
       if (i === this.sel) drawIcon(ctx, a, ICON.cursor, m.x - 16, m.y - 70 + bob * 2);
     });
 
@@ -131,7 +131,8 @@ export class LevelSelectScene implements Scene {
       if (prog.completed) drawStars(ctx, a, prog.stars, PLAY.x + 40, PLAY.y - 40, 32, 8);
     } else {
       drawIcon(ctx, a, ICON.lock, PLAY.x + 20, PLAY.y + 10);
-      drawText(ctx, 'Скоро', PLAY.x + 64, PLAY.y + 14, { size: 26, bold: true, color: COLORS.gold });
+      drawText(ctx, loc.status === 'available' ? 'Закрыто' : 'Скоро', PLAY.x + 64, PLAY.y + 14, { size: 26, bold: true, color: COLORS.gold });
+      if (loc.status === 'available') drawText(ctx, 'Сначала пройди предыдущую', PLAY.x + 92, PLAY.y + 50, { size: 13, align: 'center', color: COLORS.dim });
     }
     if (this.toastT > 0) {
       panel(ctx, a, { x: 300, y: 80, w: 360, h: 48 });

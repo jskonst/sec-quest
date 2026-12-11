@@ -20,6 +20,8 @@ export class DialogBox {
   constructor(private game: Game, private level: LevelData) {}
 
   private speakerInfo(id: string): { name: string; portrait: string } {
+    const prop = this.level.props?.find((p) => p.id === id);
+    if (prop) return { name: prop.name, portrait: prop.portrait ?? this.level.speakers.hero?.portrait ?? 'portrait_hero' };
     return this.level.speakers[id] ?? this.level.npcs.find((n) => n.id === id) ?? this.level.speakers.mentor;
   }
 

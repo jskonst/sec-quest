@@ -1,6 +1,7 @@
 // Встроенная «заглушечная» графика: рисуется кодом, пока художник не положил настоящие PNG в public/assets/.
 // Размеры и раскладка листов совпадают со спецификацией в manifest.ts и docs/ASSETS.md.
 import { FRAME_SIZE, ICON_SIZE, MARKER_SIZE, TILE_SIZE, type AssetSpec } from './manifest';
+import { TILESET_DRAWERS, drawTileset } from './tilesets';
 
 type Ctx = CanvasRenderingContext2D;
 type Drawer = (c: Ctx, w: number, h: number) => void;
@@ -180,7 +181,7 @@ function drawTiles(c: Ctx): void {
 
 // ───────────────────────── Персонажи ─────────────────────────
 
-type Kind = 'hero' | 'mum' | 'police' | 'seller' | 'stranger' | 'teen' | 'parent' | 'volunteer';
+type Kind = 'hero' | 'mum' | 'police' | 'seller' | 'stranger' | 'teen' | 'parent' | 'volunteer' | 'granny' | 'friend' | 'teacher' | 'bully' | 'classmate' | 'grandpa';
 interface Look { kind: Kind; skin: string; hair: string; shirt: string; pants: string; shoes: string; long?: boolean }
 
 const LOOKS: Record<string, Look> = {
@@ -193,6 +194,12 @@ const LOOKS: Record<string, Look> = {
   npc_parent: { kind: 'parent', skin: '#f0c4a0', hair: '#8a5a2a', shirt: '#e8a33a', pants: '#3a5a8a', shoes: '#4a3a2a', long: true },
   npc_mentor: { kind: 'volunteer', skin: '#f0c4a0', hair: '#3a2a1a', shirt: '#2f3a4a', pants: '#2f3a4a', shoes: '#222222' },
   portrait_mentor: { kind: 'volunteer', skin: '#f0c4a0', hair: '#3a2a1a', shirt: '#2f3a4a', pants: '#2f3a4a', shoes: '#222222' },
+  npc_neighbor: { kind: 'granny', skin: '#f0c8a8', hair: '#d8d8d8', shirt: '#8a5a8a', pants: '#5a4a6a', shoes: '#3a2a2a', long: true },
+  npc_friend: { kind: 'friend', skin: '#e8b890', hair: '#2a1a10', shirt: '#d84a4a', pants: '#3a4a7a', shoes: '#f4f1e6' },
+  npc_teacher: { kind: 'teacher', skin: '#f0c4a0', hair: '#3a2a1a', shirt: '#2f9a8a', pants: '#2a3a4a', shoes: '#2a2a2a', long: true },
+  npc_bully: { kind: 'bully', skin: '#ecc098', hair: '#5a3a1a', shirt: '#2f8a4a', pants: '#2a2a3a', shoes: '#eeeeee' },
+  npc_classmate: { kind: 'classmate', skin: '#f2c9a0', hair: '#e0c060', shirt: '#6aa0e0', pants: '#3a4a6a', shoes: '#5a3a2a' },
+  npc_grandpa: { kind: 'grandpa', skin: '#e9bd96', hair: '#e8e8e8', shirt: '#6a7a3a', pants: '#4a4a3a', shoes: '#3a2a1a' },
 };
 const PORTRAIT_LOOK: Record<string, string> = {
   portrait_hero: 'hero',
@@ -203,6 +210,12 @@ const PORTRAIT_LOOK: Record<string, string> = {
   portrait_teen: 'npc_teen',
   portrait_parent: 'npc_parent',
   portrait_mentor: 'portrait_mentor',
+  portrait_neighbor: 'npc_neighbor',
+  portrait_friend: 'npc_friend',
+  portrait_teacher: 'npc_teacher',
+  portrait_bully: 'npc_bully',
+  portrait_classmate: 'npc_classmate',
+  portrait_grandpa: 'npc_grandpa',
 };
 
 function drawChar(c: Ctx, ox: number, oy: number, dir: number, frame: number, p: Look): void {
@@ -252,6 +265,12 @@ function drawChar(c: Ctx, ox: number, oy: number, dir: number, frame: number, p:
     rect(c, '#222a3c', ox + 10, oy + 20, 12, 2);
   }
   if (p.kind === 'teen' && dir === 3) rect(c, '#e0a030', ox + 11, oy + 13, 10, 9);
+  if (p.kind === 'classmate' && dir === 3) rect(c, '#e0703a', ox + 11, oy + 13, 10, 9);
+  if (p.kind === 'granny' && !side) rect(c, '#c8a0c8', ox + 10, oy + 13, 12, 3);
+  if (p.kind === 'grandpa' && dir !== 1) {
+    rect(c, '#a0703a', ox + 22, oy + 18, 7, 6);
+    rect(c, '#7a5028', ox + 23, oy + 16, 5, 2);
+  }
   // голова
   const hx = 11;
   rect(c, p.skin, ox + hx, oy + 3, 10, 10);
@@ -284,6 +303,12 @@ function drawChar(c: Ctx, ox: number, oy: number, dir: number, frame: number, p:
     rect(c, '#f4d03f', ox + 15, oy + 2, 2, 2);
   }
   if (p.kind === 'teen') rect(c, '#d84a4a', ox + 10, oy + 2, 12, 3); // кепка
+  if (p.kind === 'bully') rect(c, '#f2c632', ox + 10, oy + 2, 12, 3);
+  if (p.kind === 'grandpa') {
+    rect(c, '#e8d8a0', ox + 9, oy + 2, 14, 3);
+    if (dir === 0) rect(c, p.hair, ox + 12, oy + 10, 8, 3);
+  }
+  if ((p.kind === 'classmate' || p.kind === 'teacher' || p.kind === 'granny') && dir === 0) rect(c, '#333', ox + 12, oy + 7, 8, 1);
   if (p.kind === 'hero') {
     rect(c, '#f2b632', ox + 10, oy + 2, 12, 3);
     if (dir === 0) rect(c, '#f2b632', ox + 10, oy + 5, 12, 1);
@@ -353,6 +378,21 @@ function drawPortrait(key: string): Drawer {
     if (p.kind === 'hero') {
       rect(c, '#f2b632', 16, 6, 32, 9);
       rect(c, '#f2b632', 14, 13, 36, 3);
+    }
+    if (p.kind === 'classmate' || p.kind === 'teacher' || p.kind === 'granny') {
+      c.strokeStyle = '#333';
+      c.lineWidth = 2;
+      c.strokeRect(23, 23, 8, 7);
+      c.strokeRect(33, 23, 8, 7);
+    }
+    if (p.kind === 'bully') {
+      rect(c, '#f2c632', 16, 6, 32, 9);
+      rect(c, '#f2c632', 14, 13, 36, 3);
+    }
+    if (p.kind === 'grandpa') {
+      rect(c, '#e8d8a0', 12, 6, 40, 8);
+      rect(c, '#e8d8a0', 8, 12, 48, 3);
+      rect(c, p.hair, 22, 35, 20, 7);
     }
     if (p.kind === 'mum') {
       rect(c, '#f2c9a0', 50, 44, 10, 10);
@@ -514,6 +554,23 @@ function drawLogo(c: Ctx, w: number, h: number): void {
   c.fillText('БЕЗОПАСНОСТЬ — ЭТО ПРОСТО', w / 2, h - 14);
 }
 
+/** Аватарка «друга из интернета»: мультяшный лисёнок, а не лицо — мы не знаем, кто за ней. */
+function drawOnlineAvatar(c: Ctx, w: number, h: number): void {
+  rect(c, '#7a5ad0', 0, 0, w, h);
+  poly(c, '#f28a1e', [[0, 16], [6, 0], [16, 12]], 10, 6, 16, 16);
+  poly(c, '#f28a1e', [[0, 12], [10, 0], [16, 16]], 38, 6, 16, 16);
+  disc(c, '#f28a1e', 32, 34, 22);
+  disc(c, '#fff3e0', 32, 44, 13);
+  disc(c, '#ffffff', 23, 31, 5);
+  disc(c, '#ffffff', 41, 31, 5);
+  disc(c, '#222222', 24, 32, 3);
+  disc(c, '#222222', 42, 32, 3);
+  rect(c, '#222', 30, 40, 4, 3);
+  rect(c, '#e89a8a', 16, 38, 4, 3);
+  rect(c, '#e89a8a', 44, 38, 4, 3);
+  disc(c, '#3ad06a', 54, 54, 5);
+}
+
 const DRAWERS: Record<string, Drawer> = {
   tiles: (c) => drawTiles(c),
   map_world: drawWorld,
@@ -522,7 +579,9 @@ const DRAWERS: Record<string, Drawer> = {
   ui_frame: drawFrame,
   logo: drawLogo,
 };
-for (const k of ['hero', 'npc_mum', 'npc_police', 'npc_seller', 'npc_stranger', 'npc_teen', 'npc_parent', 'npc_mentor']) DRAWERS[k] = drawSheet(k);
+for (const k of ['hero', 'npc_mum', 'npc_police', 'npc_seller', 'npc_stranger', 'npc_teen', 'npc_parent', 'npc_mentor', 'npc_neighbor', 'npc_friend', 'npc_teacher', 'npc_bully', 'npc_classmate', 'npc_grandpa']) DRAWERS[k] = drawSheet(k);
+for (const k of Object.keys(TILESET_DRAWERS)) DRAWERS[k] = (c) => drawTileset(k, c);
+DRAWERS.portrait_online = drawOnlineAvatar;
 for (const k of Object.keys(PORTRAIT_LOOK)) DRAWERS[k] = drawPortrait(k);
 
 export function hasPlaceholder(key: string): boolean {

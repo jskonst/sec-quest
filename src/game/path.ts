@@ -1,5 +1,13 @@
 // Поиск пути по сетке (BFS, 4 направления). Без зависимостей.
-import type { Point } from './types.ts';
+import type { LevelData, Point } from './types.ts';
+
+/** Непроходима ли клетка карты уровня (за краем — непроходима). Объект с pass делает клетку проходимой (мостик). */
+export function isBlocked(m: LevelData['map'], x: number, y: number): boolean {
+  if (x < 0 || y < 0 || x >= m.width || y >= m.height) return true;
+  const o = m.legend.objects[m.objects[y][x]];
+  if (o?.pass) return false;
+  return Boolean(m.legend.ground[m.ground[y][x]]?.blocked || o?.blocked);
+}
 
 /** Кратчайший путь от from до ближайшей из целевых клеток. Возвращает клетки БЕЗ стартовой; null — пути нет. */
 export function findPath(

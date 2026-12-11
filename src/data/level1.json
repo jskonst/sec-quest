@@ -1,6 +1,7 @@
 {
   "id": "city",
   "title": "Незнакомый город",
+  "tileset": "tiles",
   "map": {
     "width": 30,
     "height": 20,
@@ -28,6 +29,22 @@
         }
       },
       "objects": {
+        "1": {
+          "tile": 23,
+          "blocked": true
+        },
+        "2": {
+          "tile": 24,
+          "blocked": true
+        },
+        "3": {
+          "tile": 25,
+          "blocked": true
+        },
+        "4": {
+          "tile": 26,
+          "blocked": true
+        },
         "r": {
           "tile": 5,
           "blocked": true
@@ -94,22 +111,6 @@
         },
         "p": {
           "tile": 22,
-          "blocked": true
-        },
-        "1": {
-          "tile": 23,
-          "blocked": true
-        },
-        "2": {
-          "tile": 24,
-          "blocked": true
-        },
-        "3": {
-          "tile": 25,
-          "blocked": true
-        },
-        "4": {
-          "tile": 26,
           "blocked": true
         }
       }
@@ -283,16 +284,6 @@
   ],
   "startStep": "call",
   "startDialog": "intro_1",
-  "spawns": {
-    "parent": {
-      "x": 13,
-      "y": 15
-    },
-    "strangerExit": {
-      "x": 29,
-      "y": 12
-    }
-  },
   "rules": [
     "Попросить помощи можно у взрослого с ребёнком, у сотрудника полиции, у сотрудников магазинов.",
     "После того как попросил помощи, оставайся на месте и никуда не уходи с незнакомыми людьми.",
@@ -542,5 +533,40 @@
         }
       ]
     }
+  },
+  "events": {
+    "strangerApproach": [
+      {
+        "do": "approach",
+        "npc": "stranger",
+        "dialog": "stranger_offer"
+      }
+    ],
+    "strangerLeave": [
+      {
+        "do": "walkTo",
+        "npc": "stranger",
+        "to": {
+          "x": 29,
+          "y": 12
+        },
+        "hide": true
+      }
+    ],
+    "parentArrive": [
+      {
+        "do": "place",
+        "npc": "parent",
+        "at": {
+          "x": 13,
+          "y": 15
+        }
+      },
+      {
+        "do": "approach",
+        "npc": "parent",
+        "dialog": "parents_1"
+      }
+    ]
   }
 }

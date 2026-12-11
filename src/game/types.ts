@@ -64,17 +64,52 @@ export interface NpcData {
   talk: Record<string, string>;
 }
 
+/** Предмет, с которым можно взаимодействовать (компьютер, ягодный куст…). Обычно стоит на непроходимой клетке-объекте карты. */
+export interface PropData {
+  id: string;
+  name: string;
+  /** Портрет для реплик, где говорит сам предмет (необязательно). */
+  portrait?: string;
+  x: number;
+  y: number;
+  /** step → id диалога; default — для остальных шагов. */
+  talk: Record<string, string>;
+}
+
+/** Команда сценария: события из диалогов (action type=event) разворачиваются в список таких команд. */
+export type ScriptCmd =
+  /** NPC появляется (если был скрыт), подходит к герою, оба поворачиваются, начинается диалог. */
+  | { do: 'approach'; npc: string; dialog?: string }
+  /** NPC идёт к точке; hide — исчезнуть по прибытии; wait — ждать прихода перед следующей командой. */
+  | { do: 'walkTo'; npc: string; to: Point; hide?: boolean; wait?: boolean }
+  /** Мгновенно поставить NPC в точку (и показать). */
+  | { do: 'place'; npc: string; at: Point; face?: Dir }
+  | { do: 'show'; npc: string }
+  | { do: 'hide'; npc: string }
+  /** Начать диалог (npc — кто будет $npc). */
+  | { do: 'dialog'; id: string; npc?: string }
+  | { do: 'step'; step: string }
+  /** Пауза, секунд. */
+  | { do: 'wait'; sec: number }
+  | { do: 'finish' };
+
+/** Зона на карте: когда герой входит в неё на шаге step, срабатывает событие (один раз). */
+export interface TriggerData { step: string; x: number; y: number; w: number; h: number; event: string }
+
 export interface StepData { id: string; objective: string }
 
-export interface TileDef { tile: number; blocked?: boolean }
+/** blocked — клетка непроходима; pass (у объекта) — делает клетку проходимой, даже если земля под ней непроходима (мостик). */
+export interface TileDef { tile: number; blocked?: boolean; pass?: boolean }
 
 export interface LevelData {
   id: string;
   title: string;
+  /** Ключ тайлсета из manifest.ts (по умолчанию tiles); номера в legend относятся к нему. */
+  tileset?: string;
   map: {
     width: number;
     height: number;
-    /** Символ → тайл в tiles.png (с нуля, слева направо, сверху вниз). */
+    /** Символ → тайл в тайлсете уровня (с нуля, слева направо, сверху вниз). В objects «.» — пусто. */
     legend: { ground: Record<string, TileDef>; objects: Record<string, TileDef> };
     ground: string[];
     objects: string[];
@@ -82,10 +117,13 @@ export interface LevelData {
   hero: { start: Point; face: Dir; sprite: string };
   speakers: Record<string, Speaker>;
   npcs: NpcData[];
+  props?: PropData[];
   steps: StepData[];
   startStep: string;
   startDialog: string;
-  spawns: { parent: Point; strangerExit: Point };
+  /** Сценарные события: имя → команды. Событие finish встроено (карточка безопасности). */
+  events?: Record<string, ScriptCmd[]>;
+  triggers?: TriggerData[];
   dialogs: Record<string, DialogNode>;
   /** Правила для «Карточки безопасности». */
   rules: string[];

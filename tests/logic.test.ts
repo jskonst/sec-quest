@@ -66,7 +66,8 @@ test('данные: карта 30×20, NPC и герой стоят на про�
     const p = findPath(30, 20, blocked, level.hero.start, [{ x: n.x + 1, y: n.y }, { x: n.x - 1, y: n.y }, { x: n.x, y: n.y + 1 }, { x: n.x, y: n.y - 1 }].filter((q) => q.x >= 0 && q.y >= 0 && q.y < 20 && q.x < 30 && !blocked(q.x, q.y)));
     assert.ok(p, 'до ' + n.id + ' не дойти');
   }
-  assert.ok(findPath(30, 20, blocked, level.hero.start, [level.spawns.strangerExit]), 'выход незнакомца недостижим');
+  const exit = level.events?.strangerLeave?.[0];
+  assert.ok(exit && exit.do === 'walkTo' && findPath(30, 20, blocked, level.hero.start, [exit.to]), 'выход незнакомца недостижим');
   for (const sp of Object.values(level.speakers)) assert.ok(manifest.includes(sp.portrait));
 });
 
@@ -143,14 +144,19 @@ test('путь: обходит препятствия и возвращает nu
   assert.equal(findPath(5, 5, () => true, { x: 0, y: 0 }, [{ x: 4, y: 4 }]), null);
 });
 
-test('локации: 6 штук, открыта только первая', () => {
+test('локации: 6 штук, сначала открыта первая, каждая следующая — после прохождения предыдущей', () => {
   assert.equal(locations.length, 6);
   const p = new Progress(new MemStorage());
-  const open = locations.filter((l) => p.isUnlocked(l, locations)).map((l) => l.id);
-  assert.deepEqual(open, ['city']);
-  p.record('city', 3);
-  const open2 = locations.filter((l) => p.isUnlocked(l, locations)).map((l) => l.id);
-  assert.deepEqual(open2, ['city'], 'остальные «Скоро» даже после прохождения первой');
+  const open = () => locations.filter((l) => p.isUnlocked(l, locations)).map((l) => l.id);
+  assert.deepEqual(open(), ['city']);
+  const sorted = [...locations].sort((x, y) => x.order - y.order);
+  // по одной: пройденная локация открывает следующую (если та уже не «Скоро»)
+  for (let i = 0; i < sorted.length - 1; i++) {
+    p.record(sorted[i].id, 2);
+    const next = sorted[i + 1];
+    assert.equal(p.isUnlocked(next, locations), next.status === 'available', next.id);
+  }
+  assert.ok(open().includes('street'), 'после города открывается двор');
 });
 
 test('прогресс: сохраняется, звёзды только растут, сброс, битые данные', () => {

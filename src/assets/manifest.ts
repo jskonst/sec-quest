@@ -43,6 +43,14 @@ const portrait = (key: string, who: string): AssetSpec => ({
   doc: 'Портрет для диалога: ' + who + '. 64×64, смотрит чуть вправо.',
 });
 
+const tileset = (key: string, where: string): AssetSpec => ({
+  key,
+  file: key + '.png',
+  width: 256,
+  height: 128,
+  doc: 'Тайлсет локации «' + where + '»: 8×4 тайла 32×32, нумерация слева направо, сверху вниз. Таблица — docs/ASSETS.md.',
+});
+
 export const ASSETS: AssetSpec[] = [
   { key: 'tiles', file: 'tiles.png', width: 256, height: 128, doc: 'Тайлсет города 8×4 тайла по 32×32. Нумерация тайлов — слева направо, сверху вниз, с нуля.' },
   character('hero', 'Герой'),
@@ -61,6 +69,25 @@ export const ASSETS: AssetSpec[] = [
   portrait('portrait_stranger', 'незнакомый мужчина'),
   portrait('portrait_teen', 'подросток'),
   portrait('portrait_parent', 'мама героя'),
+  // ── локации 2–6 (таблицы тайлов и описания — docs/ASSETS.md) ──
+  tileset('tiles_yard', 'Улица и двор'),
+  tileset('tiles_road', 'Дорога домой'),
+  tileset('tiles_room', 'Интернет: комната героя'),
+  tileset('tiles_school', 'Школа'),
+  tileset('tiles_forest', 'Лес'),
+  character('npc_neighbor', 'Соседка-бабушка'),
+  character('npc_friend', 'Друг героя, ровесник'),
+  character('npc_teacher', 'Учительница'),
+  character('npc_bully', 'Задира-одноклассник (обычный школьник, не «монстр»)'),
+  character('npc_classmate', 'Одноклассник, которого дразнят (в очках, с рюкзаком)'),
+  character('npc_grandpa', 'Дедушка-грибник (корзинка, шляпа)'),
+  portrait('portrait_neighbor', 'соседка-бабушка'),
+  portrait('portrait_friend', 'друг героя'),
+  portrait('portrait_teacher', 'учительница'),
+  portrait('portrait_bully', 'задира'),
+  portrait('portrait_classmate', 'одноклассник в очках'),
+  portrait('portrait_grandpa', 'дедушка-грибник'),
+  { key: 'portrait_online', file: 'portrait_online.png', width: 64, height: 64, doc: 'Аватарка «нового друга» из интернета: мультяшная картинка (лисёнок), НЕ лицо человека — мы не знаем, кто за ней.' },
   { key: 'map_world', file: 'map_world.png', width: 960, height: 640, doc: 'Фон карты мира для выбора уровней, 960×640. Маркеры рисуются поверх по координатам из src/data/locations.json.' },
   { key: 'markers', file: 'markers.png', width: 384, height: 64, doc: 'Иконки 6 локаций, ячейки 64×64 слева направо: город, улица, дорога, интернет, школа, лес. Закрытые локации игра делает серыми сама.' },
   { key: 'icons', file: 'icons.png', width: 192, height: 32, doc: 'Иконки 32×32 слева направо: замок, звезда, пустая звезда, флажок, телефон, указатель-стрелка.' },

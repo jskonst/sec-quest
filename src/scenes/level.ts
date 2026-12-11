@@ -3,13 +3,21 @@ import { SPRITE_FRAMES, TILE_SIZE } from '../assets/manifest';
 import { KEYS } from '../core/input';
 import type { Game, Scene } from '../core/game';
 import { COLORS, button, drawParagraph, drawText, inRect, panel, type Rect } from '../core/ui';
-import { findPath } from '../game/path';
+import { findPath, isBlocked } from '../game/path';
 import { Quest } from '../game/quest';
-import type { Dir, LevelData, NpcData, Point } from '../game/types';
+import type { Dir, LevelData, NpcData, Point, ScriptCmd } from '../game/types';
 import { DialogBox } from '../ui/dialogBox';
 import level1 from '../data/level1.json';
+import level2 from '../data/level2.json';
+import level3 from '../data/level3.json';
+import level4 from '../data/level4.json';
+import level5 from '../data/level5.json';
+import level6 from '../data/level6.json';
 
-const LEVELS: Record<string, LevelData> = { city: level1 as unknown as LevelData };
+/** Все уровни: id локации (src/data/locations.json) → данные уровня. */
+export const LEVELS: Record<string, LevelData> = Object.fromEntries(
+  [level1, level2, level3, level4, level5, level6].map((l) => [l.id, l as unknown as LevelData]),
+);
 const DIR_ROW: Record<Dir, number> = { down: 0, left: 1, right: 2, up: 3 };
 const DELTA: Record<Dir, Point> = { down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, up: { x: 0, y: -1 } };
 const BACK: Rect = { x: 836, y: 12, w: 112, h: 40 };
@@ -33,6 +41,8 @@ interface Actor {
   speed: number; // секунд на клетку
   path: Point[];
   hidden: boolean;
+  /** Предмет (компьютер, куст…): не рисуется и не двигается, но с ним можно «поговорить». */
+  prop?: boolean;
   onArrive?: () => void;
 }
 
@@ -46,6 +56,9 @@ export class LevelScene implements Scene {
   private actors: Actor[] = [];
   private hero!: Actor;
   private events: string[] = [];
+  private cmds: ScriptCmd[] = [];
+  private waitUntil = 0;
+  private firedTriggers = new Set<number>();
   private task: Task | null = null;
   private pendingTalk: string | null = null;
   private finished = false;
@@ -62,6 +75,9 @@ export class LevelScene implements Scene {
     this.finished = false;
     this.task = null;
     this.events = [];
+    this.cmds = [];
+    this.waitUntil = 0;
+    this.firedTriggers = new Set();
     this.pendingTalk = null;
     this.t = 0;
     this.buildBackground();
@@ -70,6 +86,7 @@ export class LevelScene implements Scene {
     });
     this.hero = mk('hero', 'Ты', this.level.hero.sprite, this.level.hero.start, this.level.hero.face, 0.16);
     this.actors = [this.hero, ...this.level.npcs.map((n: NpcData) => mk(n.id, n.name, n.sprite, { x: n.x, y: n.y }, n.face, 0.2, Boolean(n.hidden)))];
+    for (const p of this.level.props ?? []) this.actors.push({ ...mk(p.id, p.name, '', { x: p.x, y: p.y }, 'down', 1), prop: true });
     this.quest.start(this.level.startDialog);
     // Отладка и автотесты в браузере: состояние сюжета доступно как window.__quest
     (window as unknown as { __quest: Quest }).__quest = this.quest;
@@ -83,7 +100,7 @@ export class LevelScene implements Scene {
     c.height = m.height * TILE_SIZE;
     const ctx = c.getContext('2d')!;
     ctx.imageSmoothingEnabled = false;
-    const tiles = this.game.assets.get('tiles');
+    const tiles = this.game.assets.get(this.level.tileset ?? 'tiles');
     const put = (tile: number, x: number, y: number): void => {
       ctx.drawImage(tiles, (tile % 8) * TILE_SIZE, Math.floor(tile / 8) * TILE_SIZE, TILE_SIZE, TILE_SIZE, x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
     };
@@ -105,11 +122,11 @@ export class LevelScene implements Scene {
   private tileBlocked(x: number, y: number): boolean {
     const m = this.level.map;
     if (x < 0 || y < 0 || x >= m.width || y >= m.height) return true;
-    return Boolean(m.legend.ground[m.ground[y][x]]?.blocked || m.legend.objects[m.objects[y][x]]?.blocked);
+    return isBlocked(m, x, y);
   }
 
   private occupied(x: number, y: number, except?: Actor): boolean {
-    return this.actors.some((a) => a !== except && !a.hidden && ((a.tx === x && a.ty === y) || (a.moving && a.fx === x && a.fy === y)));
+    return this.actors.some((a) => a !== except && !a.hidden && !a.prop && ((a.tx === x && a.ty === y) || (a.moving && a.fx === x && a.fy === y)));
   }
 
   private blockedFor(a: Actor, x: number, y: number): boolean {
@@ -190,48 +207,97 @@ export class LevelScene implements Scene {
     return this.actors.find((a) => a.id === id)!;
   }
 
+  /** Событие из диалога → команды сценария (events в JSON уровня). */
   private handleEvent(name: string): void {
+    const cmds = this.level.events?.[name];
+    if (cmds) this.cmds.push(...cmds);
+    else if (name === 'finish') this.cmds.push({ do: 'finish' });
+    else console.warn('[level] нет события ' + name);
+  }
+
+  private runCmd(c: ScriptCmd): void {
     const lv = this.level;
-    if (name === 'strangerApproach') {
-      const s = this.actor('stranger');
-      this.hero.path = [];
-      this.walkNear(s, this.hero, () => {
-        this.face(s, this.hero);
-        this.face(this.hero, s);
-        this.quest.start('stranger_offer', 'stranger');
-      });
-    } else if (name === 'strangerLeave') {
-      const s = this.actor('stranger');
-      this.walkTo(s, [lv.spawns.strangerExit]);
-      s.onArrive = () => {
-        s.hidden = true;
-      };
-    } else if (name === 'parentArrive') {
-      const p = this.actor('parent');
-      p.tx = p.fx = lv.spawns.parent.x;
-      p.ty = p.fy = lv.spawns.parent.y;
-      this.walkNear(p, this.hero, () => {
-        this.face(p, this.hero);
-        this.face(this.hero, p);
-        this.quest.start('parents_1', 'parent');
-      });
-    } else if (name === 'finish') {
-      this.finished = true;
-      this.game.go('result', {
-        locationId: lv.id,
-        title: lv.title,
-        rules: lv.rules,
-        stars: this.quest.stars,
-        mistakes: this.quest.mistakes,
-      });
+    switch (c.do) {
+      case 'approach': {
+        const s = this.actor(c.npc);
+        this.hero.path = [];
+        this.pendingTalk = null;
+        this.walkNear(s, this.hero, () => {
+          this.face(s, this.hero);
+          this.face(this.hero, s);
+          if (c.dialog) this.quest.start(c.dialog, c.npc);
+        });
+        break;
+      }
+      case 'walkTo': {
+        const s = this.actor(c.npc);
+        s.hidden = false;
+        if (!this.walkTo(s, [c.to])) {
+          s.tx = s.fx = c.to.x;
+          s.ty = s.fy = c.to.y;
+        }
+        if (c.hide) s.onArrive = () => (s.hidden = true);
+        if (c.wait) this.task = { actor: s, started: this.t, done: () => {} };
+        break;
+      }
+      case 'place': {
+        const s = this.actor(c.npc);
+        s.tx = s.fx = c.at.x;
+        s.ty = s.fy = c.at.y;
+        s.path = [];
+        s.moving = false;
+        s.hidden = false;
+        if (c.face) s.dir = c.face;
+        break;
+      }
+      case 'show':
+        this.actor(c.npc).hidden = false;
+        break;
+      case 'hide':
+        this.actor(c.npc).hidden = true;
+        break;
+      case 'dialog':
+        this.quest.start(c.id, c.npc);
+        break;
+      case 'step':
+        this.quest.step = c.step;
+        break;
+      case 'wait':
+        this.waitUntil = this.t + c.sec;
+        break;
+      case 'finish':
+        this.finished = true;
+        this.game.go('result', {
+          locationId: lv.id,
+          title: lv.title,
+          rules: lv.rules,
+          stars: this.quest.stars,
+          mistakes: this.quest.mistakes,
+        });
+        break;
     }
+  }
+
+  /** Зоны-триггеры: герой вошёл в зону на нужном шаге. */
+  private checkTriggers(): void {
+    const h = this.hero;
+    if (h.moving) return;
+    (this.level.triggers ?? []).forEach((tr, i) => {
+      if (this.firedTriggers.has(i) || tr.step !== this.quest.step) return;
+      if (h.tx >= tr.x && h.tx < tr.x + tr.w && h.ty >= tr.y && h.ty < tr.y + tr.h) {
+        this.firedTriggers.add(i);
+        h.path = [];
+        this.pendingTalk = null;
+        this.handleEvent(tr.event);
+      }
+    });
   }
 
   // ── игровой цикл ──
   update(dt: number): void {
     this.t += dt;
     const inp = this.game.input;
-    for (const a of this.actors) if (!a.hidden) this.stepActor(a, dt);
+    for (const a of this.actors) if (!a.hidden && !a.prop) this.stepActor(a, dt);
     this.events.push(...this.quest.takeEvents());
     if (this.finished) return;
 
@@ -256,9 +322,14 @@ export class LevelScene implements Scene {
       return;
     }
 
+    if (this.t < this.waitUntil) return;
     const ev = this.events.shift();
     if (ev) return this.handleEvent(ev);
+    const cmd = this.cmds.shift();
+    if (cmd) return this.runCmd(cmd);
 
+    this.checkTriggers();
+    if (this.events.length > 0 || this.cmds.length > 0) return;
     this.control(click);
   }
 
@@ -303,15 +374,22 @@ export class LevelScene implements Scene {
   }
 
   private nearestNpc(): Actor | null {
-    const cand = this.actors.filter((a) => a !== this.hero && this.adjacent(a) && !a.moving);
+    const cand = this.actors.filter((a) => a !== this.hero && this.adjacent(a) && !a.moving && this.canTalk(a));
     if (cand.length === 0) return null;
     const f = DELTA[this.hero.dir];
     return cand.find((a) => a.tx === this.hero.tx + f.x && a.ty === this.hero.ty + f.y) ?? cand[0];
   }
 
+  /** Есть ли у собеседника реплика на текущем шаге (у предметов — только по шагу или default). */
+  private canTalk(a: Actor): boolean {
+    if (!a.prop) return true;
+    const p = this.level.props?.find((x) => x.id === a.id);
+    return Boolean(p && (p.talk[this.quest.step] ?? p.talk.default));
+  }
+
   private talkTo(npc: Actor): void {
     this.face(this.hero, npc);
-    this.face(npc, this.hero);
+    if (!npc.prop) this.face(npc, this.hero);
     this.quest.talk(npc.id);
   }
 
@@ -362,7 +440,7 @@ export class LevelScene implements Scene {
     ctx.scale(ZOOM, ZOOM);
     ctx.translate(-this.cam.x, -this.cam.y);
     ctx.drawImage(this.bg, 0, 0);
-    const sorted = this.actors.filter((a) => !a.hidden).sort((a, b) => this.pos(a).y - this.pos(b).y);
+    const sorted = this.actors.filter((a) => !a.hidden && !a.prop).sort((a, b) => this.pos(a).y - this.pos(b).y);
     for (const a of sorted) this.drawActor(ctx, a);
     ctx.restore();
 
