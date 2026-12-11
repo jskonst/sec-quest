@@ -13,7 +13,7 @@ export const ev = (n) => ({ type: 'event', name: n });
 /** Легенда: символ → номер тайла; [n, true] — непроходимый; [n, false, true] — объект делает клетку проходимой (мостик). */
 export const leg = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Array.isArray(v) ? { tile: v[0], ...(v[1] ? { blocked: true } : {}), ...(v[2] ? { pass: true } : {}) } : { tile: v }]));
 export const npc = (id, name, key, x, y, face, talk, hidden = false) => ({ id, name, portrait: key === 'mentor' ? 'portrait_mentor' : 'portrait_' + key, sprite: 'npc_' + key, x, y, face, ...(hidden ? { hidden: true } : {}), talk });
-export const baseSpeakers = { hero: { name: 'Ты', portrait: 'portrait_hero' }, mentor: { name: 'Волонтёр «ЛизаАлерт»', portrait: 'portrait_mentor' }, parent: { name: 'Мама', portrait: 'portrait_parent' } };
+export const baseSpeakers = { hero: { name: 'Ты', portrait: 'portrait_hero' }, mentor: { name: 'Волонтёр поискового отряда', portrait: 'portrait_mentor' }, parent: { name: 'Мама', portrait: 'portrait_parent' } };
 export const FIN = 'Ты справился! Главные правила собраны на твоей «Карточке безопасности». Запомни их.';
 export const TRY = ' Попробуй ещё раз!';
 /** Детерминированный генератор для расстановки деревьев. */

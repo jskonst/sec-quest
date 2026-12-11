@@ -31,12 +31,12 @@
 | `npc_stranger.png` | незнакомый мужчина (обычная внешность) |
 | `npc_teen.png` | подросток |
 | `npc_parent.png` | мама героя (приходит в конце) |
-| `npc_mentor.png` | волонтёр «ЛизаАлерт» (оранжевый жилет с белой полосой) |
+| `npc_mentor.png` | волонтёр поискового отряда (оранжевый жилет с белой полосой) |
 
 ## Портреты (64×64)
 
 Показываются в диалоге (увеличиваются в 2 раза, 128×128 на экране). Бюст, смотрит чуть вправо, фон можно залить.
-`portrait_hero.png`, `portrait_mentor.png` (волонтёр «ЛизаАлерт», оранжевый жилет/кепка), `portrait_mum.png`, `portrait_police.png`, `portrait_seller.png`, `portrait_stranger.png`, `portrait_teen.png`, `portrait_parent.png`.
+`portrait_hero.png`, `portrait_mentor.png` (волонтёр поискового отряда, оранжевый жилет/кепка), `portrait_mum.png`, `portrait_police.png`, `portrait_seller.png`, `portrait_stranger.png`, `portrait_teen.png`, `portrait_parent.png`.
 
 ## Тайлсет города — `tiles.png` (256×128)
 

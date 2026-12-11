@@ -69,6 +69,8 @@ export class TitleScene implements Scene {
     button(ctx, a, PLAY, 'Играть', { hover, size: 28 });
     ctx.drawImage(a.get('icons'), ICON.phone * ICON_SIZE, 0, ICON_SIZE, ICON_SIZE, PLAY.x - 44, PLAY.y + 14, 32, 32);
     if (Math.floor(this.t * 2) % 2 === 0) drawText(ctx, 'Нажми Enter или тапни по экрану', LOGICAL_W / 2, 446, { size: 18, align: 'center', color: COLORS.text, shadow: true });
-    drawText(ctx, 'По мотивам беседы волонтёров поискового отряда «ЛизаАлерт» «Безопасность — это просто»', LOGICAL_W / 2, LOGICAL_H - 26, { size: 14, align: 'center', color: '#0b1020' });
+    drawText(ctx, 'По мотивам беседы волонтёров-поисковиков «Безопасность — это просто»', LOGICAL_W / 2, LOGICAL_H - 40, { size: 14, align: 'center', color: '#0b1020' });
+    // оговорка: небольшая и приглушённая, внизу экрана
+    drawText(ctx, 'Неофициальная игра по мотивам беседы о безопасности для детей', LOGICAL_W / 2, LOGICAL_H - 18, { size: 12, align: 'center', color: 'rgba(11,16,32,0.6)' });
   }
 }

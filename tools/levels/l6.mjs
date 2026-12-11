@@ -39,7 +39,7 @@ export default function level6() {
     speakers: { ...baseSpeakers, rescue: { name: 'Служба спасения 112', portrait: 'portrait_rescue' } },
     npcs: [
       npc('grandpa', 'Дедушка', 'grandpa', 7, 15, 'left', { clothes: 'clothes_1', tell: 'tell_1', default: 'idle_grandpa' }),
-      npc('volunteer', 'Волонтёр «ЛизаАлерт»', 'mentor', 24, 1, 'down', { default: 'idle_volunteer' }, true),
+      npc('volunteer', 'Волонтёр поискового отряда', 'mentor', 24, 1, 'down', { default: 'idle_volunteer' }, true),
     ],
     props: [
       { id: 'backpack', name: 'Рюкзак', x: 4, y: 13, talk: { pack: 'pack_1', default: 'backpack_idle' } },
@@ -114,7 +114,7 @@ export default function level6() {
         bad('Бежать за ним, чтобы не потерять.', 'Не беги: можно упасть и пораниться. К тому же тебя будут искать там, где увидели.' + TRY),
         ok('Махать руками и светить фонариком или телефоном, стоя на месте.', 'Верно! Подавай сигналы с места — так тебя быстрее заметят.', undefined, [ev('rescued')]),
       ]),
-      found_1: say('$npc', 'Нашли! Я волонтёр «ЛизаАлерт». Ты молодец: остался на месте, позвонил 112 и подавал сигналы.', 'found_2'),
+      found_1: say('$npc', 'Нашли! Я волонтёр поискового отряда. Ты молодец: остался на месте, позвонил 112 и подавал сигналы.', 'found_2'),
       found_2: say('hero', 'А где дедушка?', 'found_3'),
       found_3: say('$npc', 'Он с нашими ребятами у опушки, ждёт тебя. Яркая куртка и свисток очень помогли нам тебя найти!', 'found_4'),
       found_4: say('mentor', FIN, undefined, [ev('finish')]),
