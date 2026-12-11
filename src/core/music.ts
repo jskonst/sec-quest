@@ -6,7 +6,9 @@ const KEY = 'sec-quest:music-muted';
 const VOLUME = 0.35;
 
 export function setupMusic(base: string, canvas: HTMLCanvasElement): void {
-  const audio = new Audio(base + 'audio/music.mp3');
+  const probe = document.createElement('audio');
+  const ext = probe.canPlayType('audio/ogg; codecs=vorbis') ? 'ogg' : 'mp3';
+  const audio = new Audio(base + 'audio/music_bg.' + ext);
   audio.loop = true;
   audio.volume = VOLUME;
   audio.preload = 'auto';
