@@ -173,6 +173,15 @@ const ROAD: TD[] = [
   (c, x, y) => { disc(c, '#222', x + 16, y + 20, 8); disc(c, '#555', x + 16, y + 20, 4); },
   (c, x, y) => { shadow(c, x, y, 12); rect(c, '#6b4a2b', x + 14, y + 8, 4, 22); rect(c, '#6b4a2b', x + 8, y + 6, 6, 2); rect(c, '#6b4a2b', x + 18, y + 4, 6, 2); },
   sign('#2f6ad0', '#ffffff'),
+  // levels_v2: фасад дома 23–30
+  (c, x, y) => { rect(c, '#b5432f', x, y, 32, 32); for (let i = 4; i < 32; i += 7) rect(c, '#9a3524', x, y + i, 32, 1);  },
+  (c, x, y) => { rect(c, '#b5432f', x, y, 32, 32); for (let i = 4; i < 32; i += 7) rect(c, '#9a3524', x, y + i, 32, 1); rect(c, '#7a2a1c', x, y, 3, 32); },
+  (c, x, y) => { rect(c, '#b5432f', x, y, 32, 32); for (let i = 4; i < 32; i += 7) rect(c, '#9a3524', x, y + i, 32, 1); rect(c, '#7a2a1c', x + 29, y, 3, 32); rect(c, '#8a5a3a', x + 22, y, 5, 9); },
+  over(wall('#f0dcb0', '#c9a878'), win('#ffffff', '#8fcbea')),
+  over(wall('#f0dcb0', '#c9a878'), over(door('#6a3a1c', '#2f6ad0'), (c, x, y) => { rect(c, '#8a3a2a', x + 4, y, 24, 3); rect(c, '#333a45', x + 27, y + 14, 3, 6); })),
+  wall('#f0dcb0', '#c9a878'),
+  over(wall('#f0dcb0', '#c9a878'), (c, x, y) => rect(c, '#c9a878', x, y, 3, 32)),
+  over(wall('#f0dcb0', '#c9a878'), (c, x, y) => rect(c, '#c9a878', x + 29, y, 3, 32)),
 ];
 
 // ── 3. Комната (tiles_room) ──
@@ -197,6 +206,9 @@ const ROOM: TD[] = [
   box('#3fae5a', '#2f8a4a', 4, 12, 24, 16),
   door('#8a5a3a', '#c08a4a'),
   box('#b07a4a', '#8a5a3a', 3, 2, 26, 28),
+  // levels_v2: 18 тумбочка со смартфоном, 19 смартфон на полу
+  over(box('#a06a3a', '#c08a4a', 5, 10, 22, 18), (c, x, y) => { rect(c, '#222a33', x + 9, y + 5, 7, 11); rect(c, '#6fd0f0', x + 10, y + 6, 5, 8); rect(c, '#333a45', x + 19, y + 6, 5, 5); }),
+  (c, x, y) => { shadow(c, x, y, 10); rect(c, '#222a33', x + 12, y + 6, 8, 18); rect(c, '#6fd0f0', x + 13, y + 8, 6, 14); },
 ];
 
 // ── 4. Школа (tiles_school) ──
@@ -248,6 +260,8 @@ const FOREST: TD[] = [
   (c, x, y) => { shadow(c, x, y, 22); disc(c, '#8a8f98', x + 16, y + 20, 9); disc(c, '#a0a6b0', x + 13, y + 17, 4); },
   (c, x, y) => { for (let i = 0; i < 5; i++) { const a = (i - 2) * 5; rect(c, '#3f9a4a', x + 15 + a, y + 10 + Math.abs(a), 3, 18 - Math.abs(a)); } },
   (c, x, y) => { for (let i = 0; i < 6; i++) rect(c, '#9aa0aa', x + 6 + i * 4, y + 24, 4, 4); disc(c, '#f28a1e', x + 16, y + 18, 6); disc(c, '#ffd23f', x + 16, y + 20, 3); },
+  // levels_v2: 19 оранжевый рюкзак со свистком и водой
+  (c, x, y) => { shadow(c, x, y, 22); rect(c, '#e8732a', x + 8, y + 6, 17, 23); rect(c, '#c85a1a', x + 10, y + 17, 13, 9); rect(c, '#3a7bd5', x + 25, y + 14, 4, 12); rect(c, '#f4d03f', x + 4, y + 16, 4, 4); },
 ];
 
 export const TILESET_DRAWERS: Record<string, TD[]> = {

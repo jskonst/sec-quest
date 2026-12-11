@@ -13,7 +13,7 @@ export default function level6() {
   // лагерь, поляна, проход для волонтёра
   res(1, 12, 9, 7); res(17, 3, 9, 8); res(23, 1, 3, 3);
   fill(g, 1, 17, 5, 2, '"'); fill(g, 20, 3, 4, 2, ';'); fill(g, 2, 2, 5, 3, ';'); fill(g, 25, 14, 4, 4, '"');
-  put(o, [[3, 13]], 'A'); put(o, [[6, 17]], 'F'); put(o, [[8, 18]], 'o');
+  put(o, [[3, 13]], 'A'); put(o, [[4, 13]], 'B'); put(o, [[6, 17]], 'F'); put(o, [[8, 18]], 'o');
   put(o, [[22, 6], [18, 4]], 'b');
   put(o, [[21, 9], [24, 7], [7, 13], [12, 11]], 'm'); put(o, [[17, 9], [25, 5], [2, 12]], 'f');
   const r = rng(2026);
@@ -31,23 +31,24 @@ export default function level6() {
       width: W, height: H,
       legend: {
         ground: leg({ ',': 0, '.': 1, ';': 2, '~': [3, true], '"': 4 }),
-        objects: leg({ P: [5, true], E: [6, true], Y: [7, true], k: [8, true], s: [9, true], x: [10, true], X: [11, true], m: 12, b: [13, true], A: [14, true], '=': [15, false, true], o: [16, true], f: 17, F: [18, true] }),
+        objects: leg({ P: [5, true], E: [6, true], Y: [7, true], k: [8, true], s: [9, true], x: [10, true], X: [11, true], m: 12, b: [13, true], A: [14, true], '=': [15, false, true], o: [16, true], f: 17, F: [18, true], B: [19, true] }),
       },
       ground: str(g), objects: str(o),
     },
     hero: { start: { x: 4, y: 15 }, face: 'right', sprite: 'hero' },
-    speakers: { ...baseSpeakers, rescue: { name: 'Служба спасения 112', portrait: 'portrait_police' } },
+    speakers: { ...baseSpeakers, rescue: { name: 'Служба спасения 112', portrait: 'portrait_rescue' } },
     npcs: [
       npc('grandpa', 'Дедушка', 'grandpa', 7, 15, 'left', { clothes: 'clothes_1', tell: 'tell_1', default: 'idle_grandpa' }),
       npc('volunteer', 'Волонтёр «ЛизаАлерт»', 'mentor', 24, 1, 'down', { default: 'idle_volunteer' }, true),
     ],
     props: [
-      { id: 'tent', name: 'Палатка с рюкзаком', x: 3, y: 13, talk: { pack: 'pack_1', default: 'tent_idle' } },
+      { id: 'backpack', name: 'Рюкзак', x: 4, y: 13, talk: { pack: 'pack_1', default: 'backpack_idle' } },
+      { id: 'tent', name: 'Палатка', x: 3, y: 13, talk: { pack: 'tent_pack', default: 'tent_idle' } },
       { id: 'berries', name: 'Черничный куст', x: 22, y: 6, talk: { berries: 'berries_1', default: 'berries_idle' } },
     ],
     steps: [
       { id: 'clothes', objective: 'Поговори с дедушкой: пора собираться в лес.' },
-      { id: 'pack', objective: 'Собери рюкзак — он в палатке.' },
+      { id: 'pack', objective: 'Собери рюкзак — он рядом с палаткой.' },
       { id: 'tell', objective: 'Вернись к дедушке.' },
       { id: 'berries', objective: 'Иди по тропинке через мостик на черничную поляну и собери ягоды.' },
       { id: 'lost', objective: 'Ты потерялся. Оставайся на месте!' },
@@ -69,7 +70,7 @@ export default function level6() {
         ok('Яркую куртку, штаны и кофту с длинными рукавами.', 'Отлично! Яркую одежду видно издалека, а длинные рукава и штанины защитят от комаров, клещей и жгучих растений.', 'clothes_2'),
         bad('Шорты и футболку — жарко же.', 'В лесу комары, клещи и жгучие растения. Нужны длинные рукава и штанины.' + TRY),
       ]),
-      clothes_2: say('$npc', 'Молодец! А теперь собери свой рюкзак — он в палатке.', undefined, [st('pack')]),
+      clothes_2: say('$npc', 'Молодец! А теперь собери свой рюкзак — он рядом с палаткой.', undefined, [st('pack')]),
       pack_1: ask('hero', 'Что положить в рюкзак?', [
         bad('Планшет с играми и чипсы.', 'В лесу нужны полезные вещи, а заряд лучше беречь для звонка.' + TRY),
         bad('Телефон, хоть он и заряжен наполовину. И всё.', 'Телефон нужно зарядить до 100% и взять пауэрбанк. А ещё — свисток, воду, еду и фонарик.' + TRY),
@@ -117,7 +118,9 @@ export default function level6() {
       found_2: say('hero', 'А где дедушка?', 'found_3'),
       found_3: say('$npc', 'Он с нашими ребятами у опушки, ждёт тебя. Яркая куртка и свисток очень помогли нам тебя найти!', 'found_4'),
       found_4: say('mentor', FIN, undefined, [ev('finish')]),
-      tent_idle: say('hero', 'Палатка. Рюкзак уже собран.'),
+      tent_idle: say('hero', 'Палатка. Можно переночевать, если идёшь в поход.'),
+      tent_pack: say('hero', 'В палатке рюкзака нет — он стоит рядом, справа от палатки.'),
+      backpack_idle: say('hero', 'Мой рюкзак. Всё нужное уже внутри.'),
       berries_idle: say('hero', 'Черника! Сначала нужно собраться.'),
       idle_grandpa: say('$npc', 'Держись рядом, внук!'),
       idle_volunteer: say('$npc', 'Всё хорошо, мы рядом.'),

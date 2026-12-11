@@ -1,6 +1,6 @@
 import { W, H, grid, fill, put, str, say, ask, ok, bad, st, ev, leg, npc, baseSpeakers, FIN, TRY } from './common.mjs';
 
-// «Дорога домой» — тайлсет tiles_road. Школа за левым краем карты, дом — за правым нижним углом.
+// «Дорога домой» — тайлсет tiles_road. Школа за левым краем карты, дом героя — фасад x 24–27, y 11–12 (дверь в (26, 12)), мама ждёт у двери в (26, 13).
 export default function level3() {
   const g = grid('.'), o = grid('.');
   fill(g, 0, 5, 30, 1, '-'); fill(g, 0, 6, 30, 1, '='); fill(g, 0, 7, 30, 1, '-'); fill(g, 14, 5, 2, 3, 'z');
@@ -16,9 +16,12 @@ export default function level3() {
   fill(o, 13, 9, 1, 10, '#');
   put(o, [[16, 9]], 'x');
   put(o, [[20, 10], [20, 14], [17, 17], [25, 13]], 'L');
-  put(o, [[15, 11], [16, 14], [15, 17], [23, 10], [26, 11], [28, 14], [23, 15]], 'T');
+  put(o, [[15, 11], [16, 14], [15, 17], [23, 10], [28, 14], [23, 15]], 'T');
   put(o, [[21, 12], [27, 9], [14, 18], [29, 16]], 'k');
   for (let x = 1; x < 30; x += 4) o[19][x] = 'T';
+  // фасад дома: верх 24 23 23 25, низ 29 26 27 30
+  o[11][24] = 'r'; o[11][25] = 'R'; o[11][26] = 'R'; o[11][27] = 'u';
+  o[12][24] = 'a'; o[12][25] = 'w'; o[12][26] = 'd'; o[12][27] = 'Z';
   const waste = ['route', 'cross', 'car', 'tell', 'home'].map((s) => ({ step: s, x: 0, y: 9, w: 13, h: 10, event: 'wasteland' }));
   return {
     id: 'road', title: 'Дорога домой', tileset: 'tiles_road',
@@ -26,7 +29,7 @@ export default function level3() {
       width: W, height: H,
       legend: {
         ground: leg({ '.': 0, '-': [1, true], '=': [2, true], z: 3, '%': 4 }),
-        objects: leg({ l: [5, true], n: [6, true], N: [7, true], c: [8, true], C: [9, true], K: [10, true], Q: [11, true], g: [12, true], G: [13, true], L: [14, true], T: [15, true], k: [16, true], '#': [17, true], y: [18, true], '~': 19, o: [20, true], t: [21, true], x: [22, true] }),
+        objects: leg({ l: [5, true], n: [6, true], N: [7, true], c: [8, true], C: [9, true], K: [10, true], Q: [11, true], g: [12, true], G: [13, true], L: [14, true], T: [15, true], k: [16, true], '#': [17, true], y: [18, true], '~': 19, o: [20, true], t: [21, true], x: [22, true], R: [23, true], r: [24, true], u: [25, true], w: [26, true], d: [27, true], q: [28, true], a: [29, true], Z: [30, true] }),
       },
       ground: str(g), objects: str(o),
     },
@@ -36,15 +39,16 @@ export default function level3() {
       npc('friend', 'Друг', 'friend', 4, 4, 'left', { route: 'route_1', default: 'idle_friend' }),
       npc('stranger', 'Мужчина у машины', 'stranger', 21, 8, 'left', { default: 'idle_stranger' }),
       npc('police', 'Полицейский', 'police', 17, 11, 'down', { tell: 'police_1', default: 'idle_police' }),
-      npc('parent', 'Мама', 'parent', 27, 17, 'left', { home: 'home_1', default: 'idle_parent' }),
+      npc('parent', 'Мама', 'parent', 26, 13, 'down', { home: 'home_1', default: 'idle_parent' }),
     ],
+    props: [{ id: 'door', name: 'Дверь дома', x: 26, y: 12, talk: { home: 'door_home', default: 'door_idle' } }],
     steps: [
       { id: 'phone', objective: 'Подготовься к дороге домой.' },
       { id: 'route', objective: 'Поговори с другом у школы.' },
       { id: 'cross', objective: 'Иди домой по людной улице. Дорогу переходи только по пешеходному переходу.' },
       { id: 'car', objective: 'Перейди дорогу и иди домой по освещённой улице с фонарями.' },
       { id: 'tell', objective: 'Расскажи о случившемся взрослому — подойди к полицейскому.' },
-      { id: 'home', objective: 'Иди домой: мама ждёт тебя у дома (внизу справа).' },
+      { id: 'home', objective: 'Иди домой: мама ждёт тебя у двери дома (вверху справа).' },
     ],
     startStep: 'phone', startDialog: 'intro_1',
     triggers: [{ step: 'cross', x: 14, y: 4, w: 2, h: 1, event: 'crossing' }, { step: 'car', x: 14, y: 8, w: 16, h: 2, event: 'carStop' }, ...waste],
@@ -104,6 +108,8 @@ export default function level3() {
       idle_stranger: say('$npc', '…'),
       idle_police: say('$npc', 'Будь внимателен на дороге!'),
       idle_parent: say('$npc', 'Я тебя жду! Иди по нашей улице.'),
+      door_idle: say('hero', 'Дверь нашего дома. Мама ждёт меня здесь.'),
+      door_home: say('hero', 'Вот и дом! Мама ждёт у двери — расскажу ей всё.', undefined, [ev('homeTalk')]),
     },
     events: {
       friendLeave: [{ do: 'walkTo', npc: 'friend', to: { x: 0, y: 3 }, hide: true }],
@@ -111,6 +117,7 @@ export default function level3() {
       carStop: [{ do: 'dialog', id: 'car_1', npc: 'stranger' }],
       carLeave: [{ do: 'hide', npc: 'stranger' }],
       wasteland: [{ do: 'dialog', id: 'waste_1' }],
+      homeTalk: [{ do: 'dialog', id: 'home_1', npc: 'parent' }],
     },
   };
 }

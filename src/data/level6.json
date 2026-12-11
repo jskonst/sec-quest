@@ -78,6 +78,10 @@
         "F": {
           "tile": 18,
           "blocked": true
+        },
+        "B": {
+          "tile": 19,
+          "blocked": true
         }
       }
     },
@@ -117,7 +121,7 @@
       "xX.oE.momE.o....f..........PEE",
       "..EEom......m.........PYxXP.xX",
       "Y.f............=...........xXE",
-      "P..A...m.............E...E.Pm.",
+      "P..AB..m.............E...E.Pm.",
       "o.............E..P.....EEYo.sf",
       "..............Y.fEsmsP..PEY...",
       "............E....P.Y.P....P...",
@@ -149,7 +153,7 @@
     },
     "rescue": {
       "name": "Служба спасения 112",
-      "portrait": "portrait_police"
+      "portrait": "portrait_rescue"
     }
   },
   "npcs": [
@@ -183,12 +187,22 @@
   ],
   "props": [
     {
-      "id": "tent",
-      "name": "Палатка с рюкзаком",
-      "x": 3,
+      "id": "backpack",
+      "name": "Рюкзак",
+      "x": 4,
       "y": 13,
       "talk": {
         "pack": "pack_1",
+        "default": "backpack_idle"
+      }
+    },
+    {
+      "id": "tent",
+      "name": "Палатка",
+      "x": 3,
+      "y": 13,
+      "talk": {
+        "pack": "tent_pack",
         "default": "tent_idle"
       }
     },
@@ -210,7 +224,7 @@
     },
     {
       "id": "pack",
-      "objective": "Собери рюкзак — он в палатке."
+      "objective": "Собери рюкзак — он рядом с палаткой."
     },
     {
       "id": "tell",
@@ -277,7 +291,7 @@
     },
     "clothes_2": {
       "speaker": "$npc",
-      "text": "Молодец! А теперь собери свой рюкзак — он в палатке.",
+      "text": "Молодец! А теперь собери свой рюкзак — он рядом с палаткой.",
       "actions": [
         {
           "type": "setStep",
@@ -522,7 +536,15 @@
     },
     "tent_idle": {
       "speaker": "hero",
-      "text": "Палатка. Рюкзак уже собран."
+      "text": "Палатка. Можно переночевать, если идёшь в поход."
+    },
+    "tent_pack": {
+      "speaker": "hero",
+      "text": "В палатке рюкзака нет — он стоит рядом, справа от палатки."
+    },
+    "backpack_idle": {
+      "speaker": "hero",
+      "text": "Мой рюкзак. Всё нужное уже внутри."
     },
     "berries_idle": {
       "speaker": "hero",

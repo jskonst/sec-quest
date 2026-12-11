@@ -1,6 +1,6 @@
 import { W, H, grid, fill, put, str, say, ask, ok, bad, st, ev, leg, npc, baseSpeakers, FIN, TRY } from './common.mjs';
 
-// «Интернет» — комната героя, тайлсет tiles_room. Компьютер — интерактивный предмет (props).
+// «Интернет» — комната героя, тайлсет tiles_room. Компьютер, тумбочка со смартфоном (3, 3) и смартфон на полу (8, 9) — интерактивные предметы (props).
 export default function level4() {
   const g = grid('.'), o = grid('.');
   fill(g, 3, 3, 3, 3, ':'); fill(g, 9, 3, 3, 3, ':'); fill(g, 25, 3, 3, 3, ':');
@@ -8,7 +8,7 @@ export default function level4() {
   fill(o, 0, 0, 30, 2, 'P'); fill(o, 0, 2, 30, 1, 'W');
   fill(o, 0, 0, 1, 20, 'P'); fill(o, 29, 0, 1, 20, 'P'); fill(o, 0, 19, 30, 1, 'P');
   put(o, [[4, 1], [10, 1], [26, 1]], 'O'); put(o, [[15, 1], [19, 1]], 'p'); put(o, [[22, 2]], 'D');
-  put(o, [[2, 3]], 'b'); put(o, [[2, 4]], 'e');
+  put(o, [[2, 3]], 'b'); put(o, [[2, 4]], 'e'); put(o, [[3, 3]], 'N'); put(o, [[8, 9]], 'M');
   put(o, [[8, 3]], 'C'); put(o, [[9, 3]], 'c'); put(o, [[9, 4]], 'h');
   put(o, [[5, 3]], 'l'); put(o, [[13, 3], [14, 3]], 'S'); put(o, [[17, 3], [18, 3]], 'A');
   put(o, [[28, 3], [1, 17], [28, 17], [12, 17]], 'f'); put(o, [[13, 11], [22, 14]], 'x');
@@ -19,7 +19,7 @@ export default function level4() {
       width: W, height: H,
       legend: {
         ground: leg({ '.': 0, '~': 1, ':': 4 }),
-        objects: leg({ P: [2, true], W: [3, true], O: [5, true], b: [6, true], e: [7, true], C: [8, true], c: [9, true], h: [10, true], S: [11, true], l: [12, true], f: [13, true], p: [14, true], x: [15, true], D: [16, true], A: [17, true] }),
+        objects: leg({ P: [2, true], W: [3, true], O: [5, true], b: [6, true], e: [7, true], C: [8, true], c: [9, true], h: [10, true], S: [11, true], l: [12, true], f: [13, true], p: [14, true], x: [15, true], D: [16, true], A: [17, true], N: [18, true], M: [19, true] }),
       },
       ground: str(g), objects: str(o),
     },
@@ -29,10 +29,14 @@ export default function level4() {
       npc('parent', 'Мама', 'parent', 22, 3, 'down', { default: 'idle_parent' }, true),
       npc('friend', 'Друг', 'friend', 22, 3, 'down', { default: 'idle_friend' }, true),
     ],
-    props: [{ id: 'computer', name: 'Компьютер', x: 8, y: 3, talk: { profile: 'profile_1', chat: 'chat_1', default: 'pc_idle' } }],
+    props: [
+      { id: 'computer', name: 'Компьютер', x: 8, y: 3, talk: { profile: 'profile_1', chat: 'chat_1', default: 'pc_idle' } },
+      { id: 'nightstand', name: 'Тумбочка со смартфоном', x: 3, y: 3, talk: { profile: 'profile_1', chat: 'chat_1', default: 'phone_idle' } },
+      { id: 'phone', name: 'Смартфон', x: 8, y: 9, talk: { profile: 'profile_1', chat: 'chat_1', default: 'phone_idle' } },
+    ],
     steps: [
-      { id: 'profile', objective: 'Подойди к компьютеру на столе и нажми E (или тапни по нему).' },
-      { id: 'chat', objective: 'Пришло новое сообщение. Открой его на компьютере.' },
+      { id: 'profile', objective: 'Подойди к компьютеру на столе или к смартфону и нажми E (или тапни).' },
+      { id: 'chat', objective: 'Пришло новое сообщение. Открой его на компьютере или смартфоне.' },
       { id: 'tell', objective: 'Расскажи маме о переписке.' },
       { id: 'friend', objective: 'Пришёл друг. Помоги ему советом.' },
     ],
@@ -46,13 +50,13 @@ export default function level4() {
     ],
     dialogs: {
       intro_1: say('mentor', 'Привет! Сегодня ты дома, а поговорим про интернет. В сети можно создать любой образ — и другие люди тоже это могут.', 'intro_2'),
-      intro_2: say('mentor', 'Ты как раз хотел завести страничку в соцсети. Подойди к компьютеру на столе.', undefined, [st('profile')]),
+      intro_2: say('mentor', 'Ты как раз хотел завести страничку в соцсети. Подойди к компьютеру на столе или к смартфону на тумбочке.', undefined, [st('profile')]),
       profile_1: ask('hero', 'Так, новая страничка. Что написать о себе?', [
         bad('Всё как есть: имя, школу, адрес, телефон и фото у подъезда.', 'По адресу, школе, телефону и фото тебя очень просто найти в реальной жизни. Личные данные выкладывать не нужно.' + TRY),
         ok('Только имя и увлечения. Профиль сделать закрытым, геотеги выключить.', 'Отлично! Закрытый профиль без личных данных и геотегов — то, что нужно.', 'profile_2'),
         bad('Выложить фото из дома с геотегом, чтобы все видели, где я живу.', 'Геотег показывает, где ты находишься, — и незнакомцам тоже. Выключи геотеги.' + TRY),
       ]),
-      profile_2: say('mentor', 'Готово! Ой, кажется, пришло новое сообщение. Открой его на компьютере.', undefined, [st('chat')]),
+      profile_2: say('mentor', 'Готово! Ой, кажется, пришло новое сообщение. Открой его на компьютере или смартфоне.', undefined, [st('chat')]),
       chat_1: ask('online', 'Привет! Я Ника, мне 11 лет. Видела твою страничку — мне тоже нравится рисовать! Давай дружить?', [
         bad('Конечно! Расскажу о себе всё-всё.', 'В интернете можно притвориться кем угодно — даже взрослый может назваться «Никой, 11 лет». Не рассказывай о себе незнакомцам.' + TRY),
         ok('Ответить осторожно: «А мы знакомы?» — и ничего не рассказывать о себе.', 'Хорошо! Узнать, кто на самом деле пишет, нельзя. Под своим именем лучше общаться только с теми, кого знаешь в жизни.', 'chat_2'),
@@ -87,6 +91,7 @@ export default function level4() {
       ]),
       friend_2: say('mentor', FIN, undefined, [ev('finish')]),
       pc_idle: say('hero', 'Компьютер. Сейчас тут ничего нового.'),
+      phone_idle: say('hero', 'Смартфон. Новых сообщений нет.'),
       idle_parent: say('$npc', 'Я рядом, если что — зови.'),
       idle_friend: say('$npc', 'Спасибо за совет!'),
     },

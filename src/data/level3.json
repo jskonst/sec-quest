@@ -96,6 +96,38 @@
         "x": {
           "tile": 22,
           "blocked": true
+        },
+        "R": {
+          "tile": 23,
+          "blocked": true
+        },
+        "r": {
+          "tile": 24,
+          "blocked": true
+        },
+        "u": {
+          "tile": 25,
+          "blocked": true
+        },
+        "w": {
+          "tile": 26,
+          "blocked": true
+        },
+        "d": {
+          "tile": 27,
+          "blocked": true
+        },
+        "q": {
+          "tile": 28,
+          "blocked": true
+        },
+        "a": {
+          "tile": 29,
+          "blocked": true
+        },
+        "Z": {
+          "tile": 30,
+          "blocked": true
         }
       }
     },
@@ -133,8 +165,8 @@
       "..............................",
       ".............#..x..........k..",
       "......y..~...#......L..T......",
-      "..gG......y..#.T..........T...",
-      ".............#.......k........",
+      "..gG......y..#.T........rRRu..",
+      ".............#.......k..awdZ..",
       ".....t.......#...........L....",
       ".y......gG...#..T...L.......T.",
       ".............#.........T......",
@@ -210,12 +242,24 @@
       "name": "Мама",
       "portrait": "portrait_parent",
       "sprite": "npc_parent",
-      "x": 27,
-      "y": 17,
-      "face": "left",
+      "x": 26,
+      "y": 13,
+      "face": "down",
       "talk": {
         "home": "home_1",
         "default": "idle_parent"
+      }
+    }
+  ],
+  "props": [
+    {
+      "id": "door",
+      "name": "Дверь дома",
+      "x": 26,
+      "y": 12,
+      "talk": {
+        "home": "door_home",
+        "default": "door_idle"
       }
     }
   ],
@@ -242,7 +286,7 @@
     },
     {
       "id": "home",
-      "objective": "Иди домой: мама ждёт тебя у дома (внизу справа)."
+      "objective": "Иди домой: мама ждёт тебя у двери дома (вверху справа)."
     }
   ],
   "startStep": "phone",
@@ -560,6 +604,20 @@
     "idle_parent": {
       "speaker": "$npc",
       "text": "Я тебя жду! Иди по нашей улице."
+    },
+    "door_idle": {
+      "speaker": "hero",
+      "text": "Дверь нашего дома. Мама ждёт меня здесь."
+    },
+    "door_home": {
+      "speaker": "hero",
+      "text": "Вот и дом! Мама ждёт у двери — расскажу ей всё.",
+      "actions": [
+        {
+          "type": "event",
+          "name": "homeTalk"
+        }
+      ]
     }
   },
   "events": {
@@ -597,6 +655,13 @@
       {
         "do": "dialog",
         "id": "waste_1"
+      }
+    ],
+    "homeTalk": [
+      {
+        "do": "dialog",
+        "id": "home_1",
+        "npc": "parent"
       }
     ]
   }

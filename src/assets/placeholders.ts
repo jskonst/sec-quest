@@ -582,6 +582,23 @@ const DRAWERS: Record<string, Drawer> = {
 for (const k of ['hero', 'npc_mum', 'npc_police', 'npc_seller', 'npc_stranger', 'npc_teen', 'npc_parent', 'npc_mentor', 'npc_neighbor', 'npc_friend', 'npc_teacher', 'npc_bully', 'npc_classmate', 'npc_grandpa']) DRAWERS[k] = drawSheet(k);
 for (const k of Object.keys(TILESET_DRAWERS)) DRAWERS[k] = (c) => drawTileset(k, c);
 DRAWERS.portrait_online = drawOnlineAvatar;
+/** Заглушка портрета диспетчера 112: красная форма, гарнитура, плашка «112». */
+function drawRescuePortrait(c: Ctx, w: number, h: number): void {
+  rect(c, '#2b3550', 0, 0, w, h);
+  rect(c, '#c0392b', 12, 46, 40, 18);
+  disc(c, '#e9bd96', 32, 30, 15);
+  rect(c, '#2a2a33', 17, 14, 30, 6);
+  rect(c, '#2a2a33', 16, 16, 4, 16);
+  rect(c, '#2a2a33', 44, 16, 4, 16);
+  rect(c, '#2a2a33', 36, 38, 8, 2);
+  rect(c, '#222222', 25, 29, 3, 3);
+  rect(c, '#222222', 37, 29, 3, 3);
+  rect(c, '#222a33', 4, 4, 20, 11);
+  c.fillStyle = '#ffffff';
+  c.font = 'bold 9px monospace';
+  c.fillText('112', 6, 13);
+}
+DRAWERS.portrait_rescue = drawRescuePortrait;
 for (const k of Object.keys(PORTRAIT_LOOK)) DRAWERS[k] = drawPortrait(k);
 
 export function hasPlaceholder(key: string): boolean {
