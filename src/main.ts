@@ -2,6 +2,7 @@
 // Точка входа: загрузка графики, сцены title → levelSelect → level → result.
 import { Assets } from './core/assets';
 import { Game } from './core/game';
+import { setupMusic } from './core/music';
 import { LevelScene } from './scenes/level';
 import { LevelSelectScene } from './scenes/levelSelect';
 import { ResultScene } from './scenes/result';
@@ -24,6 +25,7 @@ async function boot(): Promise<void> {
   const wanted = new URLSearchParams(location.search).get('scene');
   game.go(wanted === 'levelSelect' ? 'levelSelect' : wanted === 'level' ? 'level' : 'title', { locationId: 'city' }, true);
   game.start();
+  setupMusic(import.meta.env.BASE_URL, canvas);
   (window as unknown as { __game: Game }).__game = game;
 }
 
