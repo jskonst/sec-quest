@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SEC//QUEST — безопасность — это просто</title>
   <style>
     html, body { margin: 0; height: 100%; background: #0b0e14; color: #c9d1d9; overflow: hidden; }
@@ -12,22 +12,24 @@
       image-rendering: pixelated;
       width: min(100vw, calc(100vh * 1.5));
       height: min(calc(100vw / 1.5), 100vh);
-      touch-action: none;
+      touch-action: pinch-zoom;
       user-select: none;
       -webkit-user-select: none;
       outline: none;
     }
+    canvas:focus-visible { outline: 3px solid #ffd23f; outline-offset: -4px; }
     #music-toggle {
-      position: fixed; right: 6px; bottom: 6px; z-index: 10;
-      width: 36px; height: 36px; border-radius: 8px; border: 2px solid #3a4560;
+      position: fixed; right: 12px; bottom: 12px; z-index: 10;
+      width: 44px; height: 44px; border-radius: 8px; border: 2px solid #3a4560;
       background: rgba(11, 16, 32, 0.75); color: #fff; font-size: 18px; line-height: 1;
       cursor: pointer; padding: 0;
     }
+    #music-toggle:focus-visible { outline: 3px solid #ffd23f; outline-offset: 3px; }
     #music-toggle:hover { background: rgba(30, 40, 70, 0.9); }
   </style>
 </head>
 <body>
-  <canvas id="game" width="960" height="640" tabindex="0"></canvas>
+  <canvas id="game" width="960" height="640" tabindex="0" aria-label="Игровое поле SEC//QUEST">Стрелки или WASD — идти, Enter — подтвердить, Escape — назад.</canvas>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

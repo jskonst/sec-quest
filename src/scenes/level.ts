@@ -464,7 +464,7 @@ export class LevelScene implements Scene {
     }
 
     this.renderHud(ctx);
-    if (this.quest.active) this.dialog.render(ctx, this.quest);
+    this.dialog.render(ctx, this.quest);
   }
 
   private pos(a: Actor): Point {

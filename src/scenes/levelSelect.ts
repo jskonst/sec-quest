@@ -21,8 +21,15 @@ export class LevelSelectScene implements Scene {
     const locs = this.game.locations;
     // выбрать первую открытую непройденную локацию, иначе последнюю открытую
     let idx = locs.findIndex((l) => this.game.progress.isUnlocked(l, locs) && !this.game.progress.get(l.id).completed);
-    if (idx < 0) idx = Math.max(0, locs.findIndex((l) => this.game.progress.isUnlocked(l, locs)));
-    this.sel = idx;
+    if (idx < 0) {
+      for (let i = locs.length - 1; i >= 0; i--) {
+        if (this.game.progress.isUnlocked(locs[i], locs)) {
+          idx = i;
+          break;
+        }
+      }
+    }
+    this.sel = Math.max(0, idx);
   }
 
   private unlocked(i: number): boolean {

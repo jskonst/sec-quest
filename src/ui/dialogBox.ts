@@ -1,7 +1,7 @@
 // Диалоговое окно: портрет, имя, печатающийся текст, варианты ответа (клавиши, мышь, тач).
 import { KEYS, LOGICAL_W } from '../core/input';
 import type { Game } from '../core/game';
-import type { Quest } from '../game/quest';
+import type { DialogView, Quest } from '../game/quest';
 import type { LevelData } from '../game/types';
 import { COLORS, drawText, font, inRect, panel, wrapText, type Rect } from '../core/ui';
 
@@ -10,12 +10,30 @@ const TEXT_X = 188;
 const TEXT_W = 724;
 const CHARS_PER_SEC = 70;
 
+const PORTRAIT_CSS = `
+@media (max-width:720px) and (orientation:portrait){
+body.sq-dialog-open{align-items:flex-start}
+body.sq-dialog-open #music-toggle{top:max(12px,env(safe-area-inset-top));bottom:auto;z-index:21}
+.sq-dialog{position:fixed;z-index:20;inset:auto 0 0;box-sizing:border-box;max-height:70vh;max-height:70dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;padding:16px 14px max(16px,env(safe-area-inset-bottom));border:1px solid #7188b9;border-radius:16px 16px 0 0;color:#f7f4e8;background:#182544;font:16px/1.5 system-ui,sans-serif;box-shadow:0 -8px 24px #0b102080}
+.sq-dialog h2{color:#ffda63;font-size:20px;line-height:1.2;margin:0 0 8px}
+.sq-dialog p{margin:0 0 14px;white-space:pre-line;overflow-wrap:anywhere}
+.sq-dialog-actions{display:grid;gap:8px}
+.sq-dialog button{width:100%;min-height:48px;box-sizing:border-box;padding:10px 12px;border:1px solid #859cca;border-radius:8px;background:#233660;color:#f7f4e8;font:inherit;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.sq-dialog button:only-child{color:#0b1020;background:#ffda63;font-weight:700}
+.sq-dialog button:focus-visible,.sq-dialog h2:focus-visible{outline:3px solid #ffda63;outline-offset:2px}
+.sq-dialog button:only-child:focus-visible{outline-color:#a3edbd}
+}`;
+
 export class DialogBox {
   private shown = 0;
   private sig = '';
   private sel = 0;
   private rects: Rect[] = [];
   private t = 0;
+  private readonly portraitMode = window.matchMedia('(max-width: 720px) and (orientation: portrait)');
+  private portrait: HTMLElement | null = null;
+  private portraitKey = '';
+  private previousInert = false;
 
   constructor(private game: Game, private level: LevelData) {}
 
@@ -25,7 +43,86 @@ export class DialogBox {
     return this.level.speakers[id] ?? this.level.npcs.find((n) => n.id === id) ?? this.level.speakers.mentor;
   }
 
+  private hidePortrait(): void {
+    if (!this.portrait) return;
+    const hadFocus = this.portrait.contains(document.activeElement);
+    this.portrait.remove();
+    this.portrait = null;
+    this.portraitKey = '';
+    this.game.canvas.inert = this.previousInert;
+    document.body.classList.remove('sq-dialog-open');
+    if (hadFocus && !this.previousInert) this.game.canvas.focus({ preventScroll: true });
+  }
+
+  private renderPortrait(quest: Quest): void {
+    const v: DialogView | null = quest.view();
+    if (!v) { this.hidePortrait(); return; }
+    const key = JSON.stringify([v.speaker, v.text, v.choices, v.isFeedback]);
+    if (this.portrait && key === this.portraitKey) return;
+    if (!document.getElementById('sq-dialog-style')) {
+      const style = document.createElement('style');
+      style.id = 'sq-dialog-style';
+      style.textContent = PORTRAIT_CSS;
+      document.head.append(style);
+    }
+    if (!this.portrait) {
+      this.portrait = document.createElement('section');
+      this.portrait.className = 'sq-dialog';
+      this.portrait.setAttribute('aria-labelledby', 'sq-dialog-speaker');
+      this.previousInert = this.game.canvas.inert;
+      this.game.canvas.inert = true;
+      document.body.classList.add('sq-dialog-open');
+      document.body.append(this.portrait);
+      this.sig = '';
+    }
+    const sheet = this.portrait;
+    this.portraitKey = key;
+    const heading = document.createElement('h2');
+    heading.id = 'sq-dialog-speaker';
+    heading.tabIndex = -1;
+    heading.setAttribute('aria-describedby', 'sq-dialog-line');
+    heading.textContent = this.speakerInfo(v.speaker).name + (v.isFeedback ? ' подсказывает' : '');
+    const line = document.createElement('p');
+    line.id = 'sq-dialog-line';
+    line.textContent = v.text;
+    const actions = document.createElement('div');
+    actions.className = 'sq-dialog-actions';
+    actions.setAttribute('role', 'group');
+    actions.setAttribute('aria-label', v.choices?.length ? 'Варианты ответа' : 'Действие');
+    const buttons = (v.choices?.length ? v.choices : ['Продолжить']).map((label, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.addEventListener('click', () => {
+        if (!button.isConnected || this.portrait !== sheet) return;
+        if (v.choices?.length) quest.choose(index);
+        else quest.advance();
+        this.portraitKey = '';
+        this.renderPortrait(quest);
+      });
+      return button;
+    });
+    sheet.onkeydown = (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) return;
+      if (v.choices?.length && /^[1-9]$/.test(event.key)) {
+        const button = buttons[Number(event.key) - 1];
+        if (!button) return;
+        event.preventDefault();
+        button.click();
+      } else if (!v.choices?.length && event.target === heading && ['Enter', ' ', 'e', 'E', 'у', 'У'].includes(event.key)) {
+        event.preventDefault();
+        buttons[0].click();
+      }
+    };
+    actions.append(...buttons);
+    sheet.replaceChildren(heading, line, actions);
+    sheet.scrollTop = 0;
+    heading.focus({ preventScroll: true });
+  }
+
   update(dt: number, quest: Quest): void {
+    if (this.portraitMode.matches) { this.renderPortrait(quest); return; }
+    this.hidePortrait();
     const v = quest.view();
     if (!v) return;
     this.t += dt;
@@ -72,6 +169,8 @@ export class DialogBox {
   }
 
   render(ctx: CanvasRenderingContext2D, quest: Quest): void {
+    if (this.portraitMode.matches) { this.renderPortrait(quest); return; }
+    this.hidePortrait();
     const v = quest.view();
     if (!v) return;
     const a = this.game.assets;

@@ -25,13 +25,18 @@ export class Input {
   touch = false;
 
   constructor(private canvas: HTMLCanvasElement) {
-    window.addEventListener('keydown', (e) => {
+    canvas.addEventListener('keydown', (e) => {
       if (PREVENT.has(e.code)) e.preventDefault();
       if (!e.repeat) this.pressedNow.add(e.code);
       this.held.add(e.code);
     });
     window.addEventListener('keyup', (e) => this.held.delete(e.code));
-    window.addEventListener('blur', () => this.held.clear());
+    const clearKeys = (): void => {
+      this.held.clear();
+      this.pressedNow.clear();
+    };
+    canvas.addEventListener('blur', clearKeys);
+    window.addEventListener('blur', clearKeys);
     canvas.addEventListener('pointerdown', (e) => {
       this.touch = e.pointerType === 'touch' || e.pointerType === 'pen';
       this.pointer = this.toLogical(e);

@@ -1,0 +1,32 @@
+name: Mobile preview · build only
+
+on:
+  push:
+    branches:
+      - dot/sec-quest-mobile-preview
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build -- --base=./
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sec-quest-mobile-preview
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
