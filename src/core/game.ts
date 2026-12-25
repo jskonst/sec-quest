@@ -3,10 +3,11 @@ import locationsJson from '../data/locations.json';
 import type { LocationInfo } from '../game/types';
 import { Progress } from '../game/progress';
 import type { Assets } from './assets';
-import { Input, LOGICAL_H, LOGICAL_W } from './input';
+import { Input } from './input';
 
 export interface Scene {
   enter(params?: unknown): void;
+  leave?(): void;
   update(dt: number): void;
   render(ctx: CanvasRenderingContext2D): void;
 }
@@ -50,6 +51,7 @@ export class Game {
 
   private swap(): void {
     if (!this.pending) return;
+    this.current?.leave?.();
     this.current = this.scenes.get(this.pending.name)!;
     this.current.enter(this.pending.params);
     this.pending = null;
@@ -57,7 +59,7 @@ export class Game {
   }
 
   start(): void {
-    this.canvas.focus();
+    if (document.activeElement === document.body) this.canvas.focus();
     const frame = (t: number): void => {
       const dt = Math.min(0.05, this.last ? (t - this.last) / 1000 : 0);
       this.last = t;
@@ -85,11 +87,11 @@ export class Game {
     const ctx = this.ctx;
     ctx.imageSmoothingEnabled = false;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     this.current?.render(ctx);
     if (this.fade > 0) {
       ctx.fillStyle = 'rgba(11,14,20,' + this.fade.toFixed(3) + ')';
-      ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+      ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     }
   }
 }

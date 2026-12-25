@@ -41,7 +41,7 @@ export function setupMusic(base: string, canvas: HTMLCanvasElement): void {
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
     toggle();
-    if (e.detail > 0) canvas.focus();
+    if (e.detail > 0 && !canvas.inert) canvas.focus();
   });
   window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyM' && !e.repeat) toggle();

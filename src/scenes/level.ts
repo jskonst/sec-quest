@@ -1,6 +1,6 @@
 // Уровень: тайловая карта, герой и NPC, сюжет по шагам (Quest) и диалоги.
 import { SPRITE_FRAMES, TILE_SIZE } from '../assets/manifest';
-import { KEYS } from '../core/input';
+import { KEYS, LOGICAL_W, LOGICAL_H } from '../core/input';
 import type { Game, Scene } from '../core/game';
 import { COLORS, button, drawParagraph, drawText, inRect, panel, type Rect } from '../core/ui';
 import { findPath, isBlocked } from '../game/path';
@@ -64,6 +64,63 @@ export class LevelScene implements Scene {
   private finished = false;
   private t = 0;
   private cam: Point = { x: 0, y: 0 };
+  private readonly compact = window.matchMedia('(max-width:720px) and (orientation:portrait)');
+  private mobileHud: HTMLElement | null = null;
+  private taskText: HTMLElement | null = null;
+
+  leave(): void {
+    this.dialog?.dispose();
+    this.clearMobileHud();
+    this.game.canvas.classList.remove('sq-level-mobile');
+    document.body.classList.remove('sq-level-mobile-open');
+    this.game.canvas.width = LOGICAL_W;
+    this.game.canvas.height = LOGICAL_H;
+  }
+
+  private clearMobileHud(): void {
+    this.mobileHud?.remove();
+    this.mobileHud = null;
+    this.taskText = null;
+  }
+
+  private syncViewport(): void {
+    const canvas = this.game.canvas;
+    canvas.classList.toggle('sq-level-mobile', this.compact.matches);
+    document.body.classList.toggle('sq-level-mobile-open', this.compact.matches);
+    const rect = canvas.getBoundingClientRect();
+    const w = this.compact.matches ? 480 : LOGICAL_W;
+    const h = this.compact.matches ? Math.round(w * rect.height / Math.max(1, rect.width)) : LOGICAL_H;
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
+
+  private renderMobileHud(): void {
+    if (!this.compact.matches || this.quest.active) { this.clearMobileHud(); return; }
+    if (!this.mobileHud) {
+      this.mobileHud = document.createElement('section');
+      this.mobileHud.className = 'sq-level-hud';
+      this.mobileHud.setAttribute('aria-label', 'Задача');
+      const back = document.createElement('button');
+      back.className = 'sq-level-back';
+      back.type = 'button';
+      back.textContent = '← К карте';
+      back.addEventListener('click', () => this.game.go('levelSelect'));
+      const task = document.createElement('div');
+      task.className = 'sq-level-task';
+      const title = document.createElement('strong');
+      title.textContent = 'Задача';
+      this.taskText = document.createElement('p');
+      const hint = document.createElement('small');
+      hint.textContent = 'Коснись места на карте, чтобы идти. Коснись персонажа, чтобы поговорить.';
+      task.append(title, this.taskText, hint);
+      this.mobileHud.append(back, task);
+      document.body.append(this.mobileHud);
+    }
+    const objective = this.quest.objective();
+    if (this.taskText!.textContent !== objective) this.taskText!.textContent = objective;
+  }
 
   constructor(private game: Game) {}
 
@@ -88,6 +145,7 @@ export class LevelScene implements Scene {
     this.actors = [this.hero, ...this.level.npcs.map((n: NpcData) => mk(n.id, n.name, n.sprite, { x: n.x, y: n.y }, n.face, 0.2, Boolean(n.hidden)))];
     for (const p of this.level.props ?? []) this.actors.push({ ...mk(p.id, p.name, '', { x: p.x, y: p.y }, 'down', 1), prop: true });
     this.quest.start(this.level.startDialog);
+    this.syncViewport();
     // Отладка и автотесты в браузере: состояние сюжета доступно как window.__quest
     (window as unknown as { __quest: Quest }).__quest = this.quest;
   }
@@ -312,7 +370,7 @@ export class LevelScene implements Scene {
 
     if (inp.wasPressed(KEYS.back)) return this.game.go('levelSelect');
     const click = inp.takeClick();
-    if (click && inRect(click, BACK)) return this.game.go('levelSelect');
+    if (!this.compact.matches && click && inRect(click, BACK)) return this.game.go('levelSelect');
 
     if (this.task) {
       const tk = this.task;
@@ -422,7 +480,19 @@ export class LevelScene implements Scene {
     const p = this.pos(this.hero);
     const clamp = (v: number, max: number) => Math.max(0, Math.min(max, v));
     const x = clamp(p.x + TILE_SIZE / 2 - vw / 2, m.width * TILE_SIZE - vw);
-    const y = clamp(p.y + TILE_SIZE / 2 - VIEW_FOCUS_Y / ZOOM, m.height * TILE_SIZE - vh);
+    const canvas = this.game.canvas;
+    const rect = canvas.getBoundingClientRect();
+    const cover = this.quest.active ? document.querySelector('.sq-dialog') : this.mobileHud?.querySelector('.sq-level-task');
+    const visible = cover ? Math.min(rect.height, cover.getBoundingClientRect().top - rect.top) : rect.height;
+    const focusY = this.compact.matches
+      ? Math.max(TILE_SIZE * ZOOM, visible / Math.max(1, rect.height) * canvas.height / 2)
+      : VIEW_FOCUS_Y;
+    // Mobile dialogue/HUD is opaque. Clamp against the *visible* map region,
+    // not the covered full canvas: at bottom map edge the hero must stay above the sheet.
+    const visibleVh = this.compact.matches
+      ? Math.min(vh, Math.max(TILE_SIZE * 2, visible / Math.max(1, rect.height) * vh))
+      : vh;
+    const y = clamp(p.y + TILE_SIZE / 2 - focusY / ZOOM, m.height * TILE_SIZE - visibleVh);
     this.cam = { x: Math.round(x * ZOOM) / ZOOM, y: Math.round(y * ZOOM) / ZOOM };
   }
 
@@ -435,6 +505,8 @@ export class LevelScene implements Scene {
   }
 
   render(ctx: CanvasRenderingContext2D): void {
+    this.syncViewport();
+    this.renderMobileHud();
     ctx.imageSmoothingEnabled = false;
     this.updateCamera();
     ctx.fillStyle = '#0b0e14';
@@ -463,7 +535,7 @@ export class LevelScene implements Scene {
       }
     }
 
-    this.renderHud(ctx);
+    if (!this.compact.matches) this.renderHud(ctx);
     this.dialog.render(ctx, this.quest);
   }
 

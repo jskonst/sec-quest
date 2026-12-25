@@ -1,5 +1,5 @@
 // Диалоговое окно: портрет, имя, печатающийся текст, варианты ответа (клавиши, мышь, тач).
-import { KEYS, LOGICAL_W } from '../core/input';
+import { KEYS } from '../core/input';
 import type { Game } from '../core/game';
 import type { DialogView, Quest } from '../game/quest';
 import type { LevelData } from '../game/types';
@@ -49,6 +49,8 @@ export class DialogBox {
     return this.level.speakers[id] ?? this.level.npcs.find((n) => n.id === id) ?? this.level.speakers.mentor;
   }
 
+  dispose(): void { this.hidePortrait(); }
+
   private hidePortrait(): void {
     if (!this.portrait) return;
     const hadFocus = this.portrait.contains(document.activeElement);
@@ -91,7 +93,7 @@ export class DialogBox {
     heading.textContent = v.consequence ? 'Возможное последствие' : info.name + (v.isFeedback ? ' подсказывает' : '');
     sheet.classList.toggle('sq-consequence', Boolean(v.consequence));
     let header: HTMLElement = heading;
-    if (v.mobilePortrait || v.consequence) {
+    {
       header = document.createElement('div');
       header.className = 'sq-dialog-header';
       const portrait = document.createElement('canvas');
@@ -197,12 +199,12 @@ export class DialogBox {
     if (quest.view()?.consequence) {
       const fade = this.reducedMotion.matches ? 1 : Math.max(.08, this.consequenceFade);
       ctx.fillStyle = `rgba(14,24,57,${.52 * fade})`;
-      ctx.fillRect(0, 0, LOGICAL_W, 640);
-      const vignette = ctx.createRadialGradient(480, 300, 90, 480, 300, 580);
+      ctx.fillRect(0, 0, this.game.canvas.width, this.game.canvas.height);
+      const vignette = ctx.createRadialGradient(this.game.canvas.width / 2, this.game.canvas.height / 2, 60, this.game.canvas.width / 2, this.game.canvas.height / 2, Math.hypot(this.game.canvas.width, this.game.canvas.height) / 2);
       vignette.addColorStop(0, 'rgba(0,0,0,0)');
       vignette.addColorStop(1, `rgba(7,11,33,${.55 * fade})`);
       ctx.fillStyle = vignette;
-      ctx.fillRect(0, 0, LOGICAL_W, 640);
+      ctx.fillRect(0, 0, this.game.canvas.width, this.game.canvas.height);
     }
     if (this.portraitMode.matches) { this.renderPortrait(quest); return; }
     this.hidePortrait();
@@ -210,7 +212,7 @@ export class DialogBox {
     if (!v) return;
     const a = this.game.assets;
     ctx.fillStyle = 'rgba(8,12,24,0.38)';
-    ctx.fillRect(0, 0, LOGICAL_W, 640);
+    ctx.fillRect(0, 0, this.game.canvas.width, this.game.canvas.height);
 
     // текстовая панель
     panel(ctx, a, BOX);

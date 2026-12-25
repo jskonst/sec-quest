@@ -53,7 +53,7 @@ export class Input {
 
   private toLogical(e: PointerEvent): Point {
     const r = this.canvas.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * LOGICAL_W, y: ((e.clientY - r.top) / r.height) * LOGICAL_H };
+    return { x: ((e.clientX - r.left) / r.width) * this.canvas.width, y: ((e.clientY - r.top) / r.height) * this.canvas.height };
   }
 
   isHeld(codes: readonly string[]): boolean {
