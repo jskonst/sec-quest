@@ -16,6 +16,10 @@ body.sq-dialog-open{align-items:flex-start}
 body.sq-dialog-open #music-toggle{top:max(12px,env(safe-area-inset-top));bottom:auto;z-index:21}
 .sq-dialog{position:fixed;z-index:20;inset:auto 0 0;box-sizing:border-box;max-height:70vh;max-height:70dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;padding:16px 14px max(16px,env(safe-area-inset-bottom));border:1px solid #7188b9;border-radius:16px 16px 0 0;color:#f7f4e8;background:#182544;font:16px/1.5 system-ui,sans-serif;box-shadow:0 -8px 24px #0b102080}
 .sq-dialog h2{color:#ffda63;font-size:20px;line-height:1.2;margin:0 0 8px}
+.sq-dialog-header{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.sq-dialog-portrait{width:80px;height:80px;flex:none;image-rendering:pixelated;border:1px solid #7188b9;border-radius:8px;background:#233660}
+.sq-dialog.sq-consequence{background:#232840;border-color:#909bc1}
+.sq-dialog.sq-consequence h2{color:#ffe49e}
 .sq-dialog p{margin:0 0 14px;white-space:pre-line;overflow-wrap:anywhere}
 .sq-dialog-actions{display:grid;gap:8px}
 .sq-dialog button{width:100%;min-height:48px;box-sizing:border-box;padding:10px 12px;border:1px solid #859cca;border-radius:8px;background:#233660;color:#f7f4e8;font:inherit;text-align:left;overflow-wrap:anywhere;cursor:pointer}
@@ -34,6 +38,8 @@ export class DialogBox {
   private portrait: HTMLElement | null = null;
   private portraitKey = '';
   private previousInert = false;
+  private consequenceFade = 0;
+  private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   constructor(private game: Game, private level: LevelData) {}
 
@@ -57,7 +63,7 @@ export class DialogBox {
   private renderPortrait(quest: Quest): void {
     const v: DialogView | null = quest.view();
     if (!v) { this.hidePortrait(); return; }
-    const key = JSON.stringify([v.speaker, v.text, v.choices, v.isFeedback]);
+    const key = JSON.stringify([v.speaker, v.text, v.choices, v.isFeedback, v.consequence, v.portrait, v.mobilePortrait]);
     if (this.portrait && key === this.portraitKey) return;
     if (!document.getElementById('sq-dialog-style')) {
       const style = document.createElement('style');
@@ -81,7 +87,22 @@ export class DialogBox {
     heading.id = 'sq-dialog-speaker';
     heading.tabIndex = -1;
     heading.setAttribute('aria-describedby', 'sq-dialog-line');
-    heading.textContent = this.speakerInfo(v.speaker).name + (v.isFeedback ? ' подсказывает' : '');
+    const info = this.speakerInfo(v.speaker);
+    heading.textContent = v.consequence ? 'Возможное последствие' : info.name + (v.isFeedback ? ' подсказывает' : '');
+    sheet.classList.toggle('sq-consequence', Boolean(v.consequence));
+    let header: HTMLElement = heading;
+    if (v.mobilePortrait || v.consequence) {
+      header = document.createElement('div');
+      header.className = 'sq-dialog-header';
+      const portrait = document.createElement('canvas');
+      portrait.width = portrait.height = 64;
+      portrait.className = 'sq-dialog-portrait';
+      portrait.setAttribute('aria-hidden', 'true');
+      const ctx = portrait.getContext('2d')!;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(this.game.assets.get(v.portrait ?? info.portrait), 0, 0, 64, 64);
+      header.append(portrait, heading);
+    }
     const line = document.createElement('p');
     line.id = 'sq-dialog-line';
     line.textContent = v.text;
@@ -89,7 +110,7 @@ export class DialogBox {
     actions.className = 'sq-dialog-actions';
     actions.setAttribute('role', 'group');
     actions.setAttribute('aria-label', v.choices?.length ? 'Варианты ответа' : 'Действие');
-    const buttons = (v.choices?.length ? v.choices : ['Продолжить']).map((label, index) => {
+    const buttons = (v.choices?.length ? v.choices : [v.consequence ? 'К правилу безопасности' : 'Продолжить']).map((label, index) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = label;
@@ -115,25 +136,28 @@ export class DialogBox {
       }
     };
     actions.append(...buttons);
-    sheet.replaceChildren(heading, line, actions);
+    sheet.replaceChildren(header, line, actions);
     sheet.scrollTop = 0;
     heading.focus({ preventScroll: true });
   }
 
   update(dt: number, quest: Quest): void {
+    this.consequenceFade = quest.view()?.consequence
+      ? (this.reducedMotion.matches ? 1 : Math.min(1, this.consequenceFade + dt / .30))
+      : 0;
     if (this.portraitMode.matches) { this.renderPortrait(quest); return; }
     this.hidePortrait();
     const v = quest.view();
     if (!v) return;
     this.t += dt;
-    const sig = v.speaker + '|' + v.text + '|' + (v.isFeedback ? 'f' : 'n') + '|' + (v.choices?.length ?? 0);
+    const sig = v.speaker + '|' + v.text + '|' + (v.consequence ? 'c' : v.isFeedback ? 'f' : 'n') + '|' + (v.choices?.length ?? 0);
     if (sig !== this.sig) {
       this.sig = sig;
       this.shown = 0;
       this.sel = 0;
       this.rects = [];
     }
-    this.shown = Math.min(v.text.length, this.shown + dt * CHARS_PER_SEC);
+    this.shown = v.consequence ? v.text.length : Math.min(v.text.length, this.shown + dt * CHARS_PER_SEC);
     const typed = this.shown >= v.text.length;
     const inp = this.game.input;
     const n = v.choices?.length ?? 0;
@@ -169,6 +193,17 @@ export class DialogBox {
   }
 
   render(ctx: CanvasRenderingContext2D, quest: Quest): void {
+    // Только визуальная метафора; карта и персонажи остаются на своих местах.
+    if (quest.view()?.consequence) {
+      const fade = this.reducedMotion.matches ? 1 : Math.max(.08, this.consequenceFade);
+      ctx.fillStyle = `rgba(14,24,57,${.52 * fade})`;
+      ctx.fillRect(0, 0, LOGICAL_W, 640);
+      const vignette = ctx.createRadialGradient(480, 300, 90, 480, 300, 580);
+      vignette.addColorStop(0, 'rgba(0,0,0,0)');
+      vignette.addColorStop(1, `rgba(7,11,33,${.55 * fade})`);
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, LOGICAL_W, 640);
+    }
     if (this.portraitMode.matches) { this.renderPortrait(quest); return; }
     this.hidePortrait();
     const v = quest.view();
@@ -182,9 +217,9 @@ export class DialogBox {
     const info = this.speakerInfo(v.speaker);
     panel(ctx, a, { x: 28, y: 452, w: 140, h: 154 - 6 });
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(a.get(info.portrait), 0, 0, 64, 64, 34, 464, 128, 128);
-    const nameColor = v.isFeedback ? COLORS.gold : COLORS.good;
-    drawText(ctx, info.name + (v.isFeedback ? ' подсказывает' : ''), TEXT_X, 448, { size: 20, bold: true, color: nameColor });
+    ctx.drawImage(a.get(v.portrait ?? info.portrait), 0, 0, 64, 64, 34, 464, 128, 128);
+    const nameColor = v.isFeedback || v.consequence ? COLORS.gold : COLORS.good;
+    drawText(ctx, v.consequence ? 'Возможное последствие' : info.name + (v.isFeedback ? ' подсказывает' : ''), TEXT_X, 448, { size: 20, bold: true, color: nameColor });
 
     let size = 23;
     let lines = wrapText(ctx, v.text, TEXT_W, font(size));
@@ -203,14 +238,14 @@ export class DialogBox {
 
     const typed = this.shown >= v.text.length;
     if (typed && !v.choices) {
-      const by = 596 + Math.round(Math.sin(this.t * 8) * 2);
+      const by = v.consequence || this.reducedMotion.matches ? 596 : 596 + Math.round(Math.sin(this.t * 8) * 2);
       ctx.fillStyle = COLORS.gold;
       ctx.beginPath();
       ctx.moveTo(900, by);
       ctx.lineTo(920, by);
       ctx.lineTo(910, by + 12);
       ctx.fill();
-      drawText(ctx, this.game.input.touch ? 'тапни' : 'Enter / E', 880, 598, { size: 13, align: 'right', color: COLORS.dim });
+      drawText(ctx, v.consequence ? 'К правилу / Enter' : this.game.input.touch ? 'тапни' : 'Enter / E', 880, 598, { size: 13, align: 'right', color: COLORS.dim });
     }
 
     // варианты ответа — над текстовой панелью

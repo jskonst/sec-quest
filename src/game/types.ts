@@ -34,6 +34,8 @@ export interface Choice {
   /** Неверный выбор: ошибка засчитывается, показывается feedback и игрок возвращается к выбору. */
   wrong?: boolean;
   feedback?: string;
+  /** Условная иллюстрация риска перед обычной подсказкой; только для неверного выбора. */
+  consequence?: { text: string; portrait: string };
   /** Кто говорит feedback (по умолчанию наставник). */
   feedbackSpeaker?: string;
   /** Куда идти после выбора (у неверного выбора — не задаётся). */
@@ -42,6 +44,8 @@ export interface Choice {
 }
 
 export interface DialogNode {
+  /** Показывать портрет также в мобильном диалоге. */
+  mobilePortrait?: boolean;
   /** id говорящего из speakers/npcs, либо $npc (текущий собеседник), либо $helper. */
   speaker: string;
   text: string;

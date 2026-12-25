@@ -56,6 +56,11 @@ for (const lv of levels) {
       for (const c of n.choices ?? []) {
         if (c.next) assert.ok(ids.has(c.next), id + ' choice → ' + c.next);
         if (c.wrong) assert.ok(c.feedback && !c.next, id + ': неверный выбор должен иметь feedback и возвращать к выбору');
+        if (c.consequence) {
+          assert.ok(c.wrong && c.feedback && !c.actions?.length, id + ' : условная сцена без изменения мира');
+          assert.ok(assetKeys.has(c.consequence.portrait));
+          assert.ok(c.consequence.text.length <= 210);
+        }
         if (c.feedback) assert.ok(c.feedback.length <= 240, id + ': feedback слишком длинный');
         if (c.feedbackSpeaker) assert.ok(speakers.has(c.feedbackSpeaker), id + ': feedbackSpeaker');
         assert.ok(c.text.length <= 130, id + ': вариант слишком длинный');
@@ -199,3 +204,45 @@ function explore(lv: LevelData): number {
   walk([], new Set());
   return finishes;
 }
+
+
+test('условная сцена только после попытки уйти: риск → правило → повтор без изменения мира', () => {
+  const q = new Quest(levels[0]);
+  q.start('stranger_offer', 'stranger');
+  const normal = q.view()!;
+  assert.equal(normal.consequence, undefined);
+  const step = q.step;
+  q.choose(-1);
+  assert.deepEqual(q.view(), normal);
+  q.choose(0);
+  assert.equal(q.mistakes, 1);
+  assert.equal(q.step, step);
+  assert.equal(q.view()?.consequence, true);
+  assert.equal(q.view()?.portrait, 'portrait_stranger_reveal');
+  assert.deepEqual(q.takeEvents(), []);
+  q.choose(1);
+  assert.equal(q.view()?.consequence, true);
+  q.advance();
+  assert.equal(q.view()?.isFeedback, true);
+  assert.equal(q.view()?.consequence, undefined);
+  assert.match(q.view()!.text, /всё ещё на площади/);
+  q.advance();
+  assert.deepEqual(q.view(), normal);
+  assert.equal(q.mistakes, 1);
+  q.choose(1);
+  assert.equal(q.view()?.consequence, undefined);
+  assert.equal(q.step, 'waitParents');
+  assert.equal(q.mistakes, 1);
+});
+
+test('правильный ответ и другой неверный ответ не запускают условную сцену', () => {
+  const q = new Quest(levels[0]);
+  q.start('stranger_offer', 'stranger');
+  q.choose(2);
+  assert.equal(q.view()?.isFeedback, true);
+  assert.equal(q.view()?.consequence, undefined);
+  q.advance();
+  q.choose(1);
+  assert.equal(q.view()?.consequence, undefined);
+  assert.equal(q.step, 'waitParents');
+});

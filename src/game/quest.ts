@@ -8,9 +8,12 @@ export interface DialogView {
   choices?: string[];
   /** Это реплика-обратная связь после выбора. */
   isFeedback: boolean;
+  consequence?: boolean;
+  portrait?: string;
+  mobilePortrait?: boolean;
 }
 
-interface Feedback { speaker: string; text: string; next?: string; backTo?: string }
+interface Feedback { speaker: string; text: string; next?: string; backTo?: string; mobilePortrait?: boolean }
 
 /** Звёзды по числу ошибок: 0 → 3, 1–2 → 2, 3 и больше → 1. */
 export function starsForMistakes(mistakes: number): 1 | 2 | 3 {
@@ -25,6 +28,7 @@ export class Quest {
   helperId: string | null = null;
   private nodeId: string | null = null;
   private feedback: Feedback | null = null;
+  private consequence: DialogView | null = null;
   private currentNpc: string | null = null;
   private events: string[] = [];
 
@@ -66,8 +70,9 @@ export class Quest {
   }
 
   view(): DialogView | null {
+    if (this.consequence) return this.consequence;
     if (this.feedback) {
-      return { speaker: this.resolve(this.feedback.speaker), text: this.feedback.text, isFeedback: true };
+      return { speaker: this.resolve(this.feedback.speaker), text: this.feedback.text, isFeedback: true, mobilePortrait: this.feedback.mobilePortrait };
     }
     const n = this.node();
     if (!n) return null;
@@ -76,11 +81,13 @@ export class Quest {
       text: n.text,
       choices: n.choices?.map((c) => c.text),
       isFeedback: false,
+      mobilePortrait: n.mobilePortrait,
     };
   }
 
   /** Подтверждение на реплике без выбора (или на обратной связи). */
   advance(): void {
+    if (this.consequence) { this.consequence = null; return; }
     if (this.feedback) {
       const f = this.feedback;
       this.feedback = null;
@@ -111,7 +118,11 @@ export class Quest {
         text: c.feedback,
         next: c.next,
         backTo: c.wrong ? (backTo ?? undefined) : undefined,
+        mobilePortrait: Boolean(c.wrong && c.consequence),
       };
+      if (c.wrong && c.consequence) {
+        this.consequence = { speaker: this.resolve(n.speaker), text: c.consequence.text, portrait: c.consequence.portrait, isFeedback: false, consequence: true };
+      }
     } else if (c.next) {
       this.enter(c.next);
     } else {
@@ -133,11 +144,13 @@ export class Quest {
     if (!this.data.dialogs[id]) throw new Error('Нет диалога: ' + id);
     this.nodeId = id;
     this.feedback = null;
+    this.consequence = null;
   }
 
   private close(): void {
     this.nodeId = null;
     this.feedback = null;
+    this.consequence = null;
   }
 
   private resolve(speaker: string): string {
