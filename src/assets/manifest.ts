@@ -67,6 +67,7 @@ export const ASSETS: AssetSpec[] = [
   portrait('portrait_police', 'полицейский'),
   portrait('portrait_seller', 'продавец'),
   portrait('portrait_stranger', 'незнакомый мужчина'),
+  portrait('portrait_stranger_reveal', 'тот же человек в условной сцене возможного риска'),
   portrait('portrait_teen', 'подросток'),
   portrait('portrait_parent', 'мама героя'),
   // ── локации 2–6 (таблицы тайлов и описания — docs/ASSETS.md) ──

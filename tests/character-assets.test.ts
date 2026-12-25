@@ -47,8 +47,8 @@ function readPng(file: string) {
 const sprites=ASSETS.filter(a=>a.key==='hero'||a.key.startsWith('npc_'));
 const portraits=ASSETS.filter(a=>a.key.startsWith('portrait_'));
 
-test('графика: все 17 портретов 64×64, RGBA, читаемые непрозрачные бюсты',()=>{
-  assert.equal(portraits.length,17);
+test('графика: 17 обычных и 1 сценический портрет 64×64, RGBA, читаемые непрозрачные бюсты',()=>{
+  assert.equal(portraits.length,18);
   for(const a of portraits){
     const {w,h,pixels}=readPng(a.file);
     assert.deepEqual([w,h],[a.width,a.height],a.file);
