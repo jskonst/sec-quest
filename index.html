@@ -56,7 +56,12 @@
     .sq-level-back { position:absolute; top:max(12px,env(safe-area-inset-top)); left:12px; pointer-events:auto; min-height:48px; color:#f7f4e8; background:#182544; border:1px solid #7188b9; border-radius:8px; padding:8px 14px; font:inherit; }
     .sq-level-back:focus-visible { outline:3px solid #ffda63; outline-offset:2px; }
     .sq-level-task { position:absolute; bottom:max(10px,env(safe-area-inset-bottom)); inset-inline:10px; padding:12px 14px; background:#182544; border:1px solid #7188b9; border-radius:12px; color:#f7f4e8; pointer-events:auto; }
+    .sq-level-task-header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
     .sq-level-task strong { color:#ffda63; }
+    .sq-level-stop { min-width:64px; min-height:44px; padding:6px 12px; border-radius:8px; border:1px solid #dcb653; background:#ffda63; color:#15213a; font:700 14px system-ui,sans-serif; cursor:pointer; }
+    .sq-level-stop:disabled { background:#283655; color:#b9c9e6; border-color:#6076a5; cursor:default; }
+    .sq-level-stop:focus-visible { outline:3px solid #fff4be; outline-offset:2px; }
+    .sq-level-task small { display:block; min-height:2.7em; }
     .sq-level-task p { margin:5px 0; }
     .sq-level-task small { color:#c7d4ee; font-size:12px; }
     #music-toggle:hover { background: rgba(30, 40, 70, 0.9); }

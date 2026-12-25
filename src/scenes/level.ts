@@ -1,6 +1,7 @@
 // Уровень: тайловая карта, герой и NPC, сюжет по шагам (Quest) и диалоги.
 import { SPRITE_FRAMES, SPRITE_FRAME_SIZE, SPRITE_WORLD_SIZE, TILE_SIZE } from '../assets/manifest';
-import { KEYS, LOGICAL_W, LOGICAL_H } from '../core/input';
+import { KEYS, LOGICAL_W, LOGICAL_H, type ClickPoint } from '../core/input';
+import { worldPoint } from '../core/projection';
 import type { Game, Scene } from '../core/game';
 import { COLORS, button, drawParagraph, drawText, inRect, panel, type Rect } from '../core/ui';
 import { findPath, isBlocked } from '../game/path';
@@ -67,9 +68,42 @@ export class LevelScene implements Scene {
   private readonly compact = window.matchMedia('(max-width:720px) and (orientation:portrait)');
   private mobileHud: HTMLElement | null = null;
   private taskText: HTMLElement | null = null;
+  private movementStatus: HTMLElement | null = null;
+  private stopButton: HTMLButtonElement | null = null;
+  private destination: { point: Point; npc?: string } | null = null;
+  private rejected: { point: Point; until: number } | null = null;
+  private message = '';
+  private messageUntil = 0;
+  private blockedSince: number | null = null;
+  private renderedActors: { actor: Actor; x: number; y: number; frame: number; row: number }[] = [];
+  private spriteAlpha = new Map<string, Uint8ClampedArray>();
+
+  /** Finish an already-started tile step, never freeze between tile coordinates. */
+  private stopTravel(message = ''): void {
+    this.hero.path = [];
+    this.pendingTalk = null;
+    this.destination = null;
+    this.blockedSince = null;
+    if (message) this.notifyMovement(message);
+  }
+
+  private notifyMovement(message: string): void {
+    this.message = message;
+    this.messageUntil = this.t + 1.8;
+  }
+
+  private scriptBusy(): boolean {
+    return Boolean(this.task || this.events.length || this.cmds.length || this.t < this.waitUntil);
+  }
+
+  private rejectTarget(point: Point, message: string): void {
+    this.rejected = { point, until: this.t + 0.85 };
+    this.notifyMovement(message);
+  }
 
   leave(): void {
     this.dialog?.dispose();
+    this.game.input.setTouchTargetCapture(null);
     this.clearMobileHud();
     this.game.canvas.classList.remove('sq-level-mobile');
     document.body.classList.remove('sq-level-mobile-open');
@@ -81,6 +115,8 @@ export class LevelScene implements Scene {
     this.mobileHud?.remove();
     this.mobileHud = null;
     this.taskText = null;
+    this.movementStatus = null;
+    this.stopButton = null;
   }
 
   private syncViewport(): void {
@@ -109,17 +145,38 @@ export class LevelScene implements Scene {
       back.addEventListener('click', () => this.game.go('levelSelect'));
       const task = document.createElement('div');
       task.className = 'sq-level-task';
+      const header = document.createElement('div');
+      header.className = 'sq-level-task-header';
       const title = document.createElement('strong');
       title.textContent = 'Задача';
+      const stop = document.createElement('button');
+      stop.type = 'button';
+      stop.className = 'sq-level-stop';
+      stop.textContent = 'Стоп';
+      stop.setAttribute('aria-label', 'Остановить движение');
+      stop.addEventListener('click', () => {
+        if (!this.quest.active && !this.scriptBusy()) this.stopTravel('Остановка после текущего шага.');
+      });
+      this.stopButton = stop;
+      header.append(title, stop);
       this.taskText = document.createElement('p');
       const hint = document.createElement('small');
-      hint.textContent = 'Коснись места на карте, чтобы идти. Коснись персонажа, чтобы поговорить.';
-      task.append(title, this.taskText, hint);
+      hint.setAttribute('role', 'status');
+      hint.setAttribute('aria-live', 'polite');
+      this.movementStatus = hint;
+      task.append(header, this.taskText, hint);
       this.mobileHud.append(back, task);
       document.body.append(this.mobileHud);
     }
     const objective = this.quest.objective();
     if (this.taskText!.textContent !== objective) this.taskText!.textContent = objective;
+    const busy = this.scriptBusy();
+    const status = busy ? 'Подожди: идёт сцена.'
+      : this.t < this.messageUntil ? this.message
+      : this.destination ? (this.destination.npc ? 'Подхожу к персонажу…' : 'Иду к отмеченной точке…')
+      : 'Коснись места на карте, чтобы идти. Коснись персонажа, чтобы поговорить.';
+    if (this.movementStatus!.textContent !== status) this.movementStatus!.textContent = status;
+    this.stopButton!.disabled = busy || (!this.hero.path.length && !this.hero.moving && !this.pendingTalk);
   }
 
   constructor(private game: Game) {}
@@ -136,6 +193,12 @@ export class LevelScene implements Scene {
     this.waitUntil = 0;
     this.firedTriggers = new Set();
     this.pendingTalk = null;
+    this.destination = null;
+    this.rejected = null;
+    this.message = '';
+    this.messageUntil = 0;
+    this.blockedSince = null;
+    this.renderedActors = [];
     this.t = 0;
     this.buildBackground();
     const mk = (id: string, name: string, sprite: string, p: Point, dir: Dir, speed: number, hidden = false): Actor => ({
@@ -146,6 +209,11 @@ export class LevelScene implements Scene {
     for (const p of this.level.props ?? []) this.actors.push({ ...mk(p.id, p.name, '', { x: p.x, y: p.y }, 'down', 1), prop: true });
     this.quest.start(this.level.startDialog);
     this.syncViewport();
+    this.game.input.setTouchTargetCapture(point => {
+      const world = this.toWorld(point);
+      const npc = this.hitTouchNpc(world);
+      return { world, npcId: npc?.id };
+    });
     // Отладка и автотесты в браузере: состояние сюжета доступно как window.__quest
     (window as unknown as { __quest: Quest }).__quest = this.quest;
   }
@@ -281,8 +349,7 @@ export class LevelScene implements Scene {
     switch (c.do) {
       case 'approach': {
         const s = this.actor(c.npc);
-        this.hero.path = [];
-        this.pendingTalk = null;
+        this.stopTravel();
         this.walkNear(s, this.hero, () => {
           this.face(s, this.hero);
           this.face(this.hero, s);
@@ -347,8 +414,7 @@ export class LevelScene implements Scene {
       if (this.firedTriggers.has(i) || tr.step !== this.quest.step) return;
       if (h.tx >= tr.x && h.tx < tr.x + tr.w && h.ty >= tr.y && h.ty < tr.y + tr.h) {
         this.firedTriggers.add(i);
-        h.path = [];
-        this.pendingTalk = null;
+        this.stopTravel();
         this.handleEvent(tr.event);
       }
     });
@@ -394,7 +460,7 @@ export class LevelScene implements Scene {
     this.control(click);
   }
 
-  private control(click: Point | null): void {
+  private control(click: ClickPoint | null): void {
     const inp = this.game.input;
     const h = this.hero;
 
@@ -407,8 +473,7 @@ export class LevelScene implements Scene {
     if (click) this.onClick(click);
 
     if (dir) {
-      h.path = [];
-      this.pendingTalk = null;
+      this.stopTravel();
       if (!h.moving) {
         const nx = h.tx + DELTA[dir].x;
         const ny = h.ty + DELTA[dir].y;
@@ -417,12 +482,27 @@ export class LevelScene implements Scene {
       }
     }
 
+    // A moving NPC can temporarily occupy the next tile after a path was planned.
+    if (this.destination && !h.moving && h.path.length && this.blockedFor(h, h.path[0].x, h.path[0].y)) {
+      this.blockedSince ??= this.t;
+      if (this.t - this.blockedSince > 0.6) {
+        const dest = this.destination;
+        const npc = dest?.npc ? this.actor(dest.npc) : null;
+        const goals = npc ? this.neighbours({ x: npc.tx, y: npc.ty }).filter(p => !this.blockedFor(h, p.x, p.y))
+          : dest ? [dest.point] : [];
+        if (!goals.length || !this.walkTo(h, goals)) this.stopTravel('Путь перекрыт. Выбери другое место.');
+        this.blockedSince = null;
+      }
+    } else this.blockedSince = null;
     if (!h.moving && h.path.length === 0) {
+      const touchRoute = Boolean(this.destination);
+      this.destination = null;
       if (this.pendingTalk) {
         const id = this.pendingTalk;
         this.pendingTalk = null;
         const npc = this.actor(id);
-        if (this.adjacent(npc)) this.talkTo(npc);
+        if (this.adjacent(npc) && (!touchRoute || !npc.moving)) this.talkTo(npc);
+        else if (touchRoute) this.notifyMovement('Собеседник отошёл. Коснись его снова.');
       } else if (inp.wasPressed(KEYS.confirm)) {
         const npc = this.nearestNpc();
         if (npc) this.talkTo(npc);
@@ -449,16 +529,17 @@ export class LevelScene implements Scene {
   }
 
   private talkTo(npc: Actor): void {
+    this.stopTravel();
+    this.messageUntil = 0;
+    this.rejected = null;
     this.face(this.hero, npc);
     if (!npc.prop) this.face(npc, this.hero);
     this.quest.talk(npc.id);
   }
 
-  private onClick(p: Point): void {
+  private hitNpc(w: Point): Actor | undefined {
     const h = this.hero;
-    const w = this.toWorld(p);
-    const tx = Math.floor(w.x / TILE_SIZE);
-    const ty = Math.floor(w.y / TILE_SIZE);
+    const tx = Math.floor(w.x / TILE_SIZE), ty = Math.floor(w.y / TILE_SIZE);
     const tileNpc = this.actors.find((a) => a !== h && !a.hidden && a.tx === tx && a.ty === ty);
     // Keep exact tile interaction; also let a tap on a taller sprite's head
     // above its tile identify that NPC instead of sending the hero behind it.
@@ -466,12 +547,83 @@ export class LevelScene implements Scene {
       .sort((a,b) => this.pos(b).y - this.pos(a).y)
       .find(a => { const p = this.pos(a); return w.y >= p.y - (SPRITE_WORLD_SIZE - TILE_SIZE)
         && w.y < p.y && Math.abs(w.x - p.x - TILE_SIZE / 2) <= (a.id === 'mum' ? 16 : 11); });
-    const npc = tileNpc ?? headNpc;
-    h.path = [];
-    this.pendingTalk = null;
+    return tileNpc ?? headNpc ?? undefined;
+  }
+
+  /** Only the rendered sprite's opaque pixels above its tile are an NPC hit.
+   * Keep the original stationary tile hit for feet/props, but do not select
+   * an NPC that is visually in transit somewhere else. */
+  private hitTouchNpc(w: Point): Actor | undefined {
+    for (const rendered of [...this.renderedActors].reverse()) {
+      const { actor, x, y, frame, row } = rendered;
+      const sx = Math.floor((w.x - x) * SPRITE_FRAME_SIZE / SPRITE_WORLD_SIZE);
+      const sy = Math.floor((w.y - y) * SPRITE_FRAME_SIZE / SPRITE_WORLD_SIZE);
+      const size = SPRITE_FRAME_SIZE;
+      if (sx < 0 || sx >= size || sy < 0 || sy >= size) continue;
+      let pixels = this.spriteAlpha.get(actor.sprite);
+      if (!pixels) {
+        const sheet = document.createElement('canvas');
+        sheet.width = SPRITE_FRAMES * size;
+        sheet.height = 4 * size;
+        const ctx = sheet.getContext('2d')!;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(this.game.assets.get(actor.sprite), 0, 0);
+        pixels = ctx.getImageData(0, 0, sheet.width, sheet.height).data;
+        this.spriteAlpha.set(actor.sprite, pixels);
+      }
+      const alpha = pixels[((row * size + sy) * size * SPRITE_FRAMES + frame * size + sx) * 4 + 3];
+      if (alpha >= 128) return actor === this.hero ? undefined : actor;
+    }
+    const tx = Math.floor(w.x / TILE_SIZE), ty = Math.floor(w.y / TILE_SIZE);
+    return this.actors.find(a => a !== this.hero && !a.hidden && !a.moving && a.tx === tx && a.ty === ty);
+  }
+
+  private onClick(p: ClickPoint): void {
+    // Desktop mouse path selection stays byte-for-byte equivalent in behaviour.
+    if (!p.target) return this.onMouseClick(p);
+    const h = this.hero;
+    const w = p.target!.world;
+    const tx = Math.floor(w.x / TILE_SIZE), ty = Math.floor(w.y / TILE_SIZE);
+    const npc = p.target!.npcId ? this.actors.find(a => a.id === p.target!.npcId && !a.hidden) : undefined;
+    const point = { x: tx, y: ty };
+    const refusal = h.path.length || h.moving ? 'Туда нельзя пройти. Продолжаю путь.' : 'Туда нельзя пройти.';
+    if (p.target?.npcId && !npc) {
+      this.rejectTarget(point, 'Персонаж отошёл. Выбери другое место.');
+      return;
+    }
     if (npc) {
+      if (npc.moving || npc.path.length) {
+        this.rejectTarget({ x: npc.tx, y: npc.ty }, 'Подожди, пока персонаж остановится.');
+        return;
+      }
       if (this.adjacent(npc) && !h.moving) return this.talkTo(npc);
       const goals = this.neighbours({ x: npc.tx, y: npc.ty }).filter((q) => !this.blockedFor(h, q.x, q.y));
+      if (this.walkTo(h, goals)) {
+        this.pendingTalk = npc.id;
+        this.destination = { point: { x: npc.tx, y: npc.ty }, npc: npc.id };
+        this.rejected = null;
+        this.messageUntil = 0;
+        this.blockedSince = null;
+      } else this.rejectTarget({ x: npc.tx, y: npc.ty }, refusal);
+      return;
+    }
+    if (!this.tileBlocked(tx, ty) && !this.occupied(tx, ty, h) && this.walkTo(h, [point])) {
+      this.pendingTalk = null;
+      this.destination = { point };
+      this.rejected = null;
+      this.messageUntil = 0;
+      this.blockedSince = null;
+    } else this.rejectTarget(point, refusal);
+  }
+
+  private onMouseClick(p: Point): void {
+    const h = this.hero, w = this.toWorld(p);
+    const tx = Math.floor(w.x / TILE_SIZE), ty = Math.floor(w.y / TILE_SIZE);
+    const npc = this.hitNpc(w);
+    this.stopTravel();
+    if (npc) {
+      if (this.adjacent(npc) && !h.moving) return this.talkTo(npc);
+      const goals = this.neighbours({ x: npc.tx, y: npc.ty }).filter(q => !this.blockedFor(h, q.x, q.y));
       if (this.walkTo(h, goals)) this.pendingTalk = npc.id;
       return;
     }
@@ -504,7 +656,7 @@ export class LevelScene implements Scene {
   }
 
   private toWorld(p: Point): Point {
-    return { x: p.x / ZOOM + this.cam.x, y: p.y / ZOOM + this.cam.y };
+    return worldPoint(p, this.cam, ZOOM);
   }
 
   private toScreen(p: Point): Point {
@@ -522,7 +674,9 @@ export class LevelScene implements Scene {
     ctx.scale(ZOOM, ZOOM);
     ctx.translate(-this.cam.x, -this.cam.y);
     ctx.drawImage(this.bg, 0, 0);
+    if (!this.quest.active && this.compact.matches) this.drawTravelMarkers(ctx);
     const sorted = this.actors.filter((a) => !a.hidden && !a.prop).sort((a, b) => this.pos(a).y - this.pos(b).y);
+    this.renderedActors = [];
     for (const a of sorted) this.drawActor(ctx, a);
     ctx.restore();
 
@@ -546,6 +700,30 @@ export class LevelScene implements Scene {
     this.dialog.render(ctx, this.quest);
   }
 
+  private drawTravelMarkers(ctx: CanvasRenderingContext2D): void {
+    if (this.destination) {
+      const npc = this.destination.npc ? this.actor(this.destination.npc) : null;
+      const p = npc ? { x: npc.tx, y: npc.ty } : this.destination.point;
+      const x = p.x * TILE_SIZE, y = p.y * TILE_SIZE;
+      ctx.fillStyle = 'rgba(255,218,99,.20)';
+      ctx.fillRect(x+3,y+3,TILE_SIZE-6,TILE_SIZE-6);
+      ctx.strokeStyle = '#745621';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x+4,y+4,TILE_SIZE-8,TILE_SIZE-8);
+      ctx.strokeStyle = '#ffdb69';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x+4,y+4,TILE_SIZE-8,TILE_SIZE-8);
+      ctx.fillStyle = '#ffdb69';
+      ctx.fillRect(x+TILE_SIZE/2-2,y+TILE_SIZE/2-2,4,4);
+    }
+    if (this.rejected && this.t < this.rejected.until) {
+      const x=this.rejected.point.x*TILE_SIZE,y=this.rejected.point.y*TILE_SIZE;
+      ctx.strokeStyle='#c13a37';ctx.lineWidth=2;
+      ctx.strokeRect(x+3,y+3,TILE_SIZE-6,TILE_SIZE-6);
+      ctx.beginPath();ctx.moveTo(x+10,y+10);ctx.lineTo(x+22,y+22);ctx.moveTo(x+22,y+10);ctx.lineTo(x+10,y+22);ctx.stroke();
+    }
+  }
+
   private pos(a: Actor): Point {
     const k = a.moving ? a.t : 0;
     return { x: (a.fx + (a.tx - a.fx) * k) * TILE_SIZE, y: (a.fy + (a.ty - a.fy) * k) * TILE_SIZE };
@@ -556,8 +734,10 @@ export class LevelScene implements Scene {
     const frame = a.moving ? [0, 1, 2, 1][Math.floor(a.anim / 0.1) % 4] : 1;
     const x = Math.round(p.x) + (TILE_SIZE - SPRITE_WORLD_SIZE) / 2;
     const y = Math.round(p.y) + TILE_SIZE - SPRITE_WORLD_SIZE;
-    ctx.drawImage(this.game.assets.get(a.sprite), Math.min(frame, SPRITE_FRAMES - 1) * SPRITE_FRAME_SIZE,
-      DIR_ROW[a.dir] * SPRITE_FRAME_SIZE, SPRITE_FRAME_SIZE, SPRITE_FRAME_SIZE,
+    const col = Math.min(frame, SPRITE_FRAMES - 1), row = DIR_ROW[a.dir];
+    this.renderedActors.push({ actor: a, x, y, frame: col, row });
+    ctx.drawImage(this.game.assets.get(a.sprite), col * SPRITE_FRAME_SIZE,
+      row * SPRITE_FRAME_SIZE, SPRITE_FRAME_SIZE, SPRITE_FRAME_SIZE,
       x, y, SPRITE_WORLD_SIZE, SPRITE_WORLD_SIZE);
   }
 
