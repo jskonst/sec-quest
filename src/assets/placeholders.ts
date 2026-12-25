@@ -1,6 +1,6 @@
 // Встроенная «заглушечная» графика: рисуется кодом, пока художник не положил настоящие PNG в public/assets/.
 // Размеры и раскладка листов совпадают со спецификацией в manifest.ts и docs/ASSETS.md.
-import { FRAME_SIZE, ICON_SIZE, MARKER_SIZE, TILE_SIZE, type AssetSpec } from './manifest';
+import { FRAME_SIZE, ICON_SIZE, MARKER_SIZE, TILE_SIZE, SPRITE_FRAME_SIZE, type AssetSpec } from './manifest';
 import { TILESET_DRAWERS, drawTileset } from './tilesets';
 
 type Ctx = CanvasRenderingContext2D;
@@ -328,7 +328,11 @@ function drawChar(c: Ctx, ox: number, oy: number, dir: number, frame: number, p:
 function drawSheet(key: string): Drawer {
   return (c) => {
     const look = LOOKS[key];
+    // Старая встроенная заглушка остаётся рабочей в новом формате листа.
+    c.save();
+    c.scale(SPRITE_FRAME_SIZE / 32, SPRITE_FRAME_SIZE / 32);
     for (let dir = 0; dir < 4; dir++) for (let f = 0; f < 3; f++) drawChar(c, f * 32, dir * 32, dir, f, look);
+    c.restore();
   };
 }
 
