@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
-import { ASSETS } from '../src/assets/manifest.ts';
+import { ASSETS, SPRITE_FRAME_SIZE, SPRITE_WORLD_SIZE, TILE_SIZE } from '../src/assets/manifest.ts';
 
 function paeth(a: number, b: number, c: number): number {
   const p = a + b - c;
@@ -60,31 +60,62 @@ test('графика: 17 обычных и 1 сценический портре
   }
 });
 
-test('графика: 15 RGBA-листов персонажей, 4 направления × 3 отдельных кадра, без захода в соседнюю клетку',()=>{
+test('графика: 15 листов RGBA, 64×64, четыре направления и по 3 различимых позы',()=>{
   assert.equal(sprites.length,15);
+  assert.equal(TILE_SIZE,32);
+  assert.equal(SPRITE_FRAME_SIZE,64);
+  assert(SPRITE_WORLD_SIZE > TILE_SIZE && SPRITE_WORLD_SIZE <= 44);
+  const idleHeight: Record<string, number> = {};
   for(const a of sprites){
     const {w,h,pixels}=readPng(a.file);
-    assert.deepEqual([w,h],[96,128],a.file);
+    assert.deepEqual([w,h],[192,256],a.file);
+    const directions = new Set<string>();
+    const size = SPRITE_FRAME_SIZE;
     for(let row=0;row<4;row++){
       const frames=new Set<string>();
       for(let col=0;col<3;col++){
-        const frame=Buffer.alloc(32*32*4);
-        let opaque=0, clear=0;
-        for(let y=0;y<32;y++){
-          const start=((row*32+y)*w+col*32)*4;
-          pixels.copy(frame,y*128,start,start+128);
-          for(let x=0;x<32;x++){
-            const alpha=frame[(y*32+x)*4+3];
+        const frame=Buffer.alloc(size*size*4);
+        let opaque=0, clear=0, minY=size, maxY=-1, minX=size, maxX=-1;
+        const colours=new Set<number>();
+        for(let y=0;y<size;y++){
+          const start=((row*size+y)*w+col*size)*4;
+          pixels.copy(frame,y*size*4,start,start+size*4);
+          for(let x=0;x<size;x++){
+            const offset=(y*size+x)*4;
+            const alpha=frame[offset+3];
             assert([0,80,255].includes(alpha),a.file+' полупрозрачное сглаживание');
-            if(alpha===255) opaque++;
+            if(alpha===255) {
+              opaque++;
+              minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+              minX=Math.min(minX,x);maxX=Math.max(maxX,x);
+              colours.add(frame.readUInt32BE(offset));
+            }
             if(alpha===0) clear++;
-            if(x===0||x===31||y===31) assert.equal(alpha,0,a.file+' край кадра');
+            if(x===0||x===size-1||y===0||y===size-1) assert.equal(alpha,0,a.file+' край кадра');
           }
         }
-        assert(opaque>100 && clear>100,a.file+' неверный силуэт');
+        assert(opaque>350 && clear>1000,a.file+' неверный силуэт');
+        assert(colours.size>=32,a.file+' потеря детализации');
+        // Real artwork contains independent pixels inside 2×2 blocks, not merely enlarged 32px art.
+        let detailed=0;
+        for(let y=0;y<size;y+=2)for(let x=0;x<size;x+=2){
+          const i=(y*size+x)*4;
+          const vals=[i,i+4,i+size*4,i+size*4+4].map(p=>frame.readUInt32BE(p));
+          if(vals.every(v=>(v&255)===255)&&new Set(vals).size>1) detailed++;
+        }
+        assert(detailed>40,a.file+' кадр не должен быть простым 2× увеличением');
+        assert(maxY>=58 && maxY<=60,a.file+' ноги не привязаны к базовой линии');
+        assert((maxX-minX+1)*SPRITE_WORLD_SIZE/size<=TILE_SIZE,a.file+' силуэт шире клетки');
         frames.add(frame.toString('base64'));
+        if(col===1) {
+          directions.add(frame.toString('base64'));
+          if(row===0) idleHeight[a.key]=maxY-minY+1;
+        }
       }
       assert.equal(frames.size,3,a.file+' направление '+row+' повторяет позу');
     }
+    assert.equal(directions.size,4,a.file+' повтор направления');
   }
+  assert(idleHeight.npc_police>idleHeight.hero+5,'взрослый выше ребёнка');
+  assert(idleHeight.npc_mentor>idleHeight.hero+5,'наставник выше ребёнка');
 });

@@ -18,6 +18,10 @@ export interface AssetSpec {
 
 export const TILE_SIZE = 32;
 export const PORTRAIT_SIZE = 64;
+/** Размер исходного пиксельного кадра не связан с геометрией тайлов. */
+export const SPRITE_FRAME_SIZE = 64;
+/** Размер изображения на карте; ноги остаются внутри прежней клетки 32×32. */
+export const SPRITE_WORLD_SIZE = 44;
 /** Лист персонажа: 3 кадра ходьбы по горизонтали × 4 направления по вертикали (вниз, влево, вправо, вверх). */
 export const SPRITE_FRAMES = 3;
 export const SPRITE_DIRS = ['down', 'left', 'right', 'up'] as const;
@@ -31,9 +35,9 @@ export const FRAME_SLICE = 12;
 const character = (key: string, who: string): AssetSpec => ({
   key,
   file: key + '.png',
-  width: 96,
-  height: 128,
-  doc: who + '. Лист 96×128: 3 кадра ходьбы × 4 направления (строки: вниз, влево, вправо, вверх), кадр 32×32.',
+  width: SPRITE_FRAME_SIZE * SPRITE_FRAMES,
+  height: SPRITE_FRAME_SIZE * SPRITE_DIRS.length,
+  doc: who + '. Лист 192×256: 3 кадра ходьбы × 4 направления (строки: вниз, влево, вправо, вверх), кадр 64×64.',
 });
 const portrait = (key: string, who: string): AssetSpec => ({
   key,

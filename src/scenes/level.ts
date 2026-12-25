@@ -1,5 +1,5 @@
 // Уровень: тайловая карта, герой и NPC, сюжет по шагам (Quest) и диалоги.
-import { SPRITE_FRAMES, TILE_SIZE } from '../assets/manifest';
+import { SPRITE_FRAMES, SPRITE_FRAME_SIZE, SPRITE_WORLD_SIZE, TILE_SIZE } from '../assets/manifest';
 import { KEYS, LOGICAL_W, LOGICAL_H } from '../core/input';
 import type { Game, Scene } from '../core/game';
 import { COLORS, button, drawParagraph, drawText, inRect, panel, type Rect } from '../core/ui';
@@ -459,7 +459,14 @@ export class LevelScene implements Scene {
     const w = this.toWorld(p);
     const tx = Math.floor(w.x / TILE_SIZE);
     const ty = Math.floor(w.y / TILE_SIZE);
-    const npc = this.actors.find((a) => a !== h && !a.hidden && a.tx === tx && a.ty === ty);
+    const tileNpc = this.actors.find((a) => a !== h && !a.hidden && a.tx === tx && a.ty === ty);
+    // Keep exact tile interaction; also let a tap on a taller sprite's head
+    // above its tile identify that NPC instead of sending the hero behind it.
+    const headNpc = tileNpc ? null : this.actors.filter(a => a !== h && !a.hidden && !a.prop)
+      .sort((a,b) => this.pos(b).y - this.pos(a).y)
+      .find(a => { const p = this.pos(a); return w.y >= p.y - (SPRITE_WORLD_SIZE - TILE_SIZE)
+        && w.y < p.y && Math.abs(w.x - p.x - TILE_SIZE / 2) <= (a.id === 'mum' ? 16 : 11); });
+    const npc = tileNpc ?? headNpc;
     h.path = [];
     this.pendingTalk = null;
     if (npc) {
@@ -525,7 +532,7 @@ export class LevelScene implements Scene {
       if (n && !this.finished) {
         const w = this.pos(n);
         const sc = this.toScreen(w);
-        const p = { x: sc.x + (TILE_SIZE * ZOOM) / 2 - 16, y: sc.y };
+        const p = { x: sc.x + (TILE_SIZE * ZOOM) / 2 - 16, y: sc.y - (SPRITE_WORLD_SIZE - TILE_SIZE) * ZOOM };
         const bob = Math.round(Math.sin(this.t * 6) * 2);
         ctx.fillStyle = '#fff6d0';
         ctx.fillRect(p.x + 6, p.y - 22 + bob, 20, 18);
@@ -547,7 +554,11 @@ export class LevelScene implements Scene {
   private drawActor(ctx: CanvasRenderingContext2D, a: Actor): void {
     const p = this.pos(a);
     const frame = a.moving ? [0, 1, 2, 1][Math.floor(a.anim / 0.1) % 4] : 1;
-    ctx.drawImage(this.game.assets.get(a.sprite), Math.min(frame, SPRITE_FRAMES - 1) * TILE_SIZE, DIR_ROW[a.dir] * TILE_SIZE, TILE_SIZE, TILE_SIZE, Math.round(p.x), Math.round(p.y), TILE_SIZE, TILE_SIZE);
+    const x = Math.round(p.x) + (TILE_SIZE - SPRITE_WORLD_SIZE) / 2;
+    const y = Math.round(p.y) + TILE_SIZE - SPRITE_WORLD_SIZE;
+    ctx.drawImage(this.game.assets.get(a.sprite), Math.min(frame, SPRITE_FRAMES - 1) * SPRITE_FRAME_SIZE,
+      DIR_ROW[a.dir] * SPRITE_FRAME_SIZE, SPRITE_FRAME_SIZE, SPRITE_FRAME_SIZE,
+      x, y, SPRITE_WORLD_SIZE, SPRITE_WORLD_SIZE);
   }
 
   private renderHud(ctx: CanvasRenderingContext2D): void {
