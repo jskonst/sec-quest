@@ -8,7 +8,7 @@
     html, body { margin: 0; height: 100%; background: #0b0e14; color: #c9d1d9; overflow: hidden; }
     body { display: flex; align-items: center; justify-content: center; font-family: ui-monospace, "DejaVu Sans Mono", Consolas, monospace; }
     /* Логический размер 960x640, масштабируется под окно с сохранением пропорций */
-    canvas {
+    #game {
       image-rendering: pixelated;
       width: min(100vw, calc(100vh * 1.5));
       height: min(calc(100vw / 1.5), 100vh);
@@ -17,7 +17,7 @@
       -webkit-user-select: none;
       outline: none;
     }
-    canvas:focus-visible { outline: 3px solid #ffd23f; outline-offset: -4px; }
+    #game:focus-visible { outline: 3px solid #ffd23f; outline-offset: -4px; }
     #music-toggle {
       position: fixed; right: 12px; bottom: 12px; z-index: 10;
       width: 44px; height: 44px; border-radius: 8px; border: 2px solid #3a4560;
@@ -25,6 +25,40 @@
       cursor: pointer; padding: 0;
     }
     #music-toggle:focus-visible { outline: 3px solid #ffd23f; outline-offset: 3px; }
+    body.sq-title-open { background:#20454c; }
+    body.sq-title-open #game { visibility:hidden; }
+    body.sq-title-open #music-toggle { top:12px; bottom:auto; z-index:12; }
+    .sq-title { position:fixed; z-index:5; inset:0; overflow:auto; background:#20454c; display:grid; grid-template-columns:minmax(0, 1.2fr) minmax(340px, .8fr); align-content:center; padding:clamp(12px,4vw,48px); gap:0; box-sizing:border-box; font:18px/1.5 system-ui,sans-serif; }
+    .sq-title-art { display:block; object-fit:cover; width:100%; height:100%; max-height:780px; min-height:440px; border-radius:20px 0 0 20px; box-sizing:border-box; image-rendering:pixelated; }
+    .sq-title-art[hidden] { display:none; }
+    .sq-title-details { background:#fff1d2; color:#25434a; padding:clamp(22px,4vw,56px); border-radius:0 20px 20px 0; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; box-sizing:border-box; }
+    .sq-title-kicker { font-size:12px; font-weight:800; letter-spacing:.14em; color:#8d552b; margin:0 0 16px; }
+    .sq-title h1 { font-family:ui-monospace,"DejaVu Sans Mono",monospace; font-size:clamp(34px,4.7vw,72px); letter-spacing:-.08em; line-height:1; margin:0 0 10px; color:#21474d; text-shadow:2px 3px #e7bd77; }
+    .sq-title-subtitle { font-weight:800; font-size:clamp(18px,2.4vw,28px); line-height:1.2; margin:6px 0 14px; }
+    .sq-title-tagline { margin:0 0 20px; font-size:clamp(15px,1.4vw,18px); }
+    .sq-title-play { background:#e9a23c; border:2px solid #8e532b; color:#283b3c; border-radius:10px; box-shadow:0 4px #9a5d2f; min-height:54px; padding:10px 24px; font:800 21px system-ui,sans-serif; cursor:pointer; }
+    .sq-title-play:focus-visible { outline:3px solid #326c70; outline-offset:4px; }
+    .sq-title-play:disabled { opacity:.65; }
+    .sq-title-credit { font-size:13px; line-height:1.4; color:#4c6161; margin:24px 0 0; }
+    .sq-title-no-art { grid-template-columns:minmax(0,640px); justify-content:center; }
+    .sq-title-no-art .sq-title-details { border-radius:20px; }
+    @media(max-width:720px) and (orientation:portrait) {
+      .sq-title { grid-template-columns:1fr; align-content:start; padding:12px; }
+      .sq-title-art { min-height:0; height:auto; max-height:45dvh; aspect-ratio:4/3; object-position:center; border-radius:14px 14px 0 0; }
+      .sq-title-details { border-radius:0 0 14px 14px; padding:18px; }
+      .sq-title-kicker { margin-bottom:10px; }
+      .sq-title-play { align-self:stretch; }
+      .sq-title-credit { margin-top:17px; }
+    }
+    #game.sq-level-mobile { width:100vw; height:100dvh; }
+    body.sq-level-mobile-open #music-toggle { top: max(12px,env(safe-area-inset-top)); bottom:auto; }
+    .sq-level-hud { pointer-events:none; position:fixed; inset:0; z-index:8; font:16px/1.35 system-ui,sans-serif; }
+    .sq-level-back { position:absolute; top:max(12px,env(safe-area-inset-top)); left:12px; pointer-events:auto; min-height:48px; color:#f7f4e8; background:#182544; border:1px solid #7188b9; border-radius:8px; padding:8px 14px; font:inherit; }
+    .sq-level-back:focus-visible { outline:3px solid #ffda63; outline-offset:2px; }
+    .sq-level-task { position:absolute; bottom:max(10px,env(safe-area-inset-bottom)); inset-inline:10px; padding:12px 14px; background:#182544; border:1px solid #7188b9; border-radius:12px; color:#f7f4e8; pointer-events:auto; }
+    .sq-level-task strong { color:#ffda63; }
+    .sq-level-task p { margin:5px 0; }
+    .sq-level-task small { color:#c7d4ee; font-size:12px; }
     #music-toggle:hover { background: rgba(30, 40, 70, 0.9); }
   </style>
 </head>

@@ -3,6 +3,13 @@ import { ASSETS, FONT_FAMILY, FONT_FILE, type AssetSpec } from '../assets/manife
 import { makePlaceholder } from '../assets/placeholders';
 
 /** Для этих файлов допускается любой размер (рисуются с масштабированием). */
+declare const __ASSET_VERSION__: string;
+
+/** Cache key changes whenever the actual bundled asset set changes. */
+export function assetUrl(base: string, file: string): string {
+  return base + 'assets/' + file + '?v=' + __ASSET_VERSION__;
+}
+
 const FLEXIBLE = new Set(['map_world', 'logo']);
 
 function loadImage(url: string): Promise<HTMLImageElement | null> {
@@ -31,7 +38,7 @@ export class Assets {
 
   private async loadFont(base: string): Promise<void> {
     try {
-      const face = new FontFace(FONT_FAMILY, 'url(' + base + 'assets/' + FONT_FILE + ')');
+      const face = new FontFace(FONT_FAMILY, 'url(' + assetUrl(base, FONT_FILE) + ')');
       await face.load();
       (document.fonts as unknown as { add(f: FontFace): void }).add(face);
     } catch {
@@ -40,7 +47,7 @@ export class Assets {
   }
 
   private async loadOne(base: string, spec: AssetSpec): Promise<void> {
-    const img = await loadImage(base + 'assets/' + spec.file);
+    const img = await loadImage(assetUrl(base, spec.file));
     if (img && (FLEXIBLE.has(spec.key) || (img.naturalWidth === spec.width && img.naturalHeight === spec.height))) {
       this.images.set(spec.key, img);
       this.fromFiles.push(spec.file);
